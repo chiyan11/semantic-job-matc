@@ -2,16 +2,50 @@
 node_modules/
 web/dist/
 web/coverage/
+coverage/
 server/bin/
 server/tmp/
+tmp/
 *.exe
 *.dll
+*.so
+*.dylib
 *.log
+logs/
+*.tmp
+*.bak
+*.pid
+*.out
+*.test
+*.prof
+*.pprof
 
-# local env & secrets
+# local env & secrets (keep the template)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+
+# local data / database dumps / archives
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+*.tar.gz
+*.zip
+
+# caches
+.cache/
+.pnpm-store/
+.npm/
+.vite/
 
 # editor / OS
 .idea/
@@ -21,3 +55,5 @@ Thumbs.db
 
 # local workspace metadata
 .workbuddy-ai/
+.claude/
+.cursor/

@@ -150,8 +150,8 @@ semantic-job-matc/
 | --- | --- | --- | --- |
 | Go | 1.22 及以上 | 编译、运行后端 | 已安装 go1.27.5 |
 | Node.js + npm | Node 18 及以上 | 安装前端依赖、开发与构建 | 已安装 Node 22.23.4 / npm 10.9.9 |
-| PostgreSQL 16 + pgvector | 16.x + pgvector 0.8.x | 存储业务数据与职位向量 | 已安装便携版，位于 `C:\Users\李响\.local\pg16` |
-| 数据库迁移工具 | `goose-db`（v3.29.0） | 执行 `server/migrations` 下的 SQL | 已安装（`C:\Users\李响\go\bin\goose-db.exe`） |
+| PostgreSQL 16 + pgvector | 16.x + pgvector 0.8.x | 存储业务数据与职位向量 | 已安装便携版，位于 `%USERPROFILE%\.local\pg16` |
+| 数据库迁移工具 | `goose-db`（v3.29.0） | 执行 `server/migrations` 下的 SQL | 已安装（`%USERPROFILE%\go\bin\goose-db.exe`） |
 | Git Bash 或终端 | — | 执行脚本与命令 | 已具备 |
 | Embedding 服务（可选） | OpenAI 兼容的 `/embeddings` 接口 | 真实语义向量 | 未配置，默认使用离线占位 `hash` |
 | Docker（可选） | Docker Desktop + Compose | 容器化运行数据库与应用 | 已安装但当前机器 WSL 受限，未使用 |
