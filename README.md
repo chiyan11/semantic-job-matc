@@ -1,523 +1,417 @@
 # semantic-job-matc
 
-基于智能推荐的在线求职招聘系统 —— 实时语义职位推荐（求职者侧）
+> 基于智能推荐的在线求职招聘系统 —— 实时语义职位推荐（求职者侧）
 
-> 本 README 依据《2026 秋〈软件设计与编程实践〉实验指导书》中“参考题目 3：基于智能推荐的在线求职招聘系统的设计与实现”与“人工智能功能 6：实时语义职位推荐（求职者侧）”编写。项目已实现可运行的完整全栈功能（Go + Gin 后端、React 18 前端、PostgreSQL 16 + pgvector 数据库），并完成本地环境安装与端到端验证。
+本项目是《软件设计与编程实践》课程项目，对应实验指导书“参考题目 3：基于智能推荐的在线求职招聘系统的设计与实现”与“人工智能功能 6：实时语义职位推荐（求职者侧）”。
 
-**核心要点速览**
+**一句话介绍**：这是一个浏览器直接使用的招聘网站，求职者可以维护简历、搜索职位并发送求职意向；企业可以发布职位、查看人才；管理员可以管理平台内容与用户。项目的核心亮点是“语义职位推荐”——不是只匹配关键词，而是理解“做过推荐系统”和“熟悉协同过滤、Embedding 召回”说的是同一类经历。
 
-- **选题**：实验指导书“参考题目 3”+“人工智能功能 6（实时语义职位推荐，求职者侧）”。
-- **架构**：B/S 前后端分离，浏览器 SPA → Go REST API → PostgreSQL 16 + pgvector；生产构建时前端产物通过 `go:embed` 内嵌进 Go 二进制。
-- **核心技术栈**：Go 1.27 + Gin + pgx/v5 + pgvector-go + PostgreSQL 16.4 + pgvector 0.8.0 + React 18 + Vite 5 + Ant Design 5 + React Router 6 + TanStack Query 5 + TypeScript。
-- **当前状态**：业务模块、语义推荐、后台管理、Swagger 文档、审计日志、限流、安全响应头、单元/集成测试、ESLint/Prettier/Vitest、CI 工作流与单二进制部署均已实现；默认使用本地哈希向量占位，真实语义推荐需配置 Embedding API。
+**当前状态**：项目已经可以完整运行，所有页面、接口、数据库迁移、测试和文档都已就位。默认使用本地离线向量占位，不配置外部服务也能演示；配置真实 Embedding API 后可获得真正的语义推荐效果。
 
-## 项目用途
+---
 
-本项目为《软件设计与编程实践》课程项目，面向个人求职者与招聘企业提供在线求职招聘服务，并重点实现面向求职者侧的**实时语义职位推荐**：将简历文本与职位描述映射到同一语义向量空间，实现超越关键词匹配的职位推荐，解决诸如“做过推荐系统”与“熟悉协同过滤、Embedding 召回”之间因缺乏字面重合而漏推的问题。
+## 阅读指引（不同角色先看哪里）
 
-系统涉及三类使用者：个人求职者、招聘企业、后台管理员。按实验指导书“参考题目 3”的基本要求，当前实现情况如下：
-
-| 模块 | 规划功能 | 当前实现 |
+| 如果你是…… | 建议重点阅读 | 说明 |
 | --- | --- | --- |
-| 个人求职 | 个人应聘信息统计、个人基本资料维护、浏览单位信息、求职意向维护、职位查询、发送求职意向、管理收到的招聘意向 | 注册登录、资料完善、简历文本与附件（.txt/.md/.pdf）解析、职位查询、语义推荐、收藏职位、发送/查看求职意向、个人统计 |
-| 企业招聘 | 单位招聘信息统计、单位基本信息维护、浏览求职人员信息、招聘职位管理、快速发布职位、人才查询、人才收藏、发送招聘意向、管理收到的求职意向 | 注册登录、企业资料维护、发布职位、人才查询与收藏、查看收到的求职意向、企业统计（“发送招聘意向”暂未单独实现） |
-| 就业指南 | 发布职场资讯和热点资讯 | 资讯列表与分类筛选；管理员发布、删除资讯 |
-| 招聘会 | 发布各地的招聘会信息 | 招聘会列表；管理员发布、删除招聘会 |
-| 后台管理 | 管理注册的单位或个人资料；添加、修改、删除职场资讯、招聘会和兼职信息 | 平台统计、用户列表与停用、审计日志、重建职位向量索引；资讯 / 招聘会 / 兼职信息管理 |
+| 第一次接触项目 / 负责答辩与文档 | 项目简介、核心功能、启动及使用方法 | 先跑起来看页面，再理解功能清单 |
+| 前端成员 | 目录结构说明、启动及使用方法、配置说明 | 页面在 `web/src/features/`，路由在 `web/src/app/routes.tsx` |
+| 后端 / 部署成员 | 目录结构说明、环境依赖与安装步骤、配置说明、常见问题 | 后端在 `server/`，启动前先确保数据库和迁移就绪 |
+| 测试 / 产品 / 非技术成员 | 核心功能、启动及使用方法、常见问题 | 使用演示账号按流程体验即可，无需写代码 |
+| 需要了解四人分工与交接 | 另见根目录 `分工详细.md` | 角色定位、任务边界、协作流程与交接标准 |
 
-**人工智能功能（功能 6：实时语义职位推荐，求职者侧）**
+> 小贴士：文档中的命令均在本机 Git Bash（Windows）下验证过；涉及 `./scripts/xxx.sh` 的命令请在项目根目录执行。
 
-- 面向对象：个人求职者（服务于“职位查询”场景）。
-- 核心思路：将简历文本与职位描述映射到同一语义向量空间，按语义相似度为求职者推荐职位。
-- 实现方式：`POST /api/recommend` 接收 `resumeText` 与 `topK`，调用 Embedding 提供方生成查询向量，在 `job_embeddings` 表中按 `pgvector` 余弦距离 `<=>` 召回 Top-K 职位并返回相似度分数；发布职位时同步生成向量，管理员可通过 `POST /api/admin/reindex` 重建全部向量。
-- Embedding 提供方：支持 `hash`（默认，本地确定性哈希向量，离线开发/测试占位，**不是真实语义模型**）与 `openai_compatible`（调用 OpenAI 兼容的 `/embeddings` 接口）。
+---
 
-## 技术栈与实施优先级
+## 项目简介
 
-```
-浏览器（React 18 + Vite + Ant Design + React Router + TanStack Query）
-        │  HTTP/JSON（JWT 鉴权；开发期 Vite 代理 /api → 127.0.0.1:18080；
-        │  生产期由 Go 内嵌 web/dist 直接托管，SPA 路由回退 index.html）
-        ▼
-Go 后端（Gin + pgx/v5 + pgvector-go + JWT/bcrypt/RBAC + slog + 限流/安全头 + Swagger）
-        │  SQL
-        ▼
-PostgreSQL 16.4 + pgvector 0.8.0（业务数据 + 职位向量，localhost:5432/jobmatc）
-        │
-        └── Embedding 提供方（默认 hash；可配置 openai_compatible API）
-```
+### 解决什么问题
 
-### 技术栈总览
+传统招聘网站的“职位查询”主要靠关键词匹配。求职者写“做过推荐系统”，职位要求写“熟悉协同过滤、Embedding 召回”，字面上没有重合，系统就会漏掉这个职位。
 
-| 类别 | 组件 / 选型 | 作用 | 必要性 | 当前状态 |
-| --- | --- | --- | --- | --- |
-| 后端基础 | Go 1.27 + Gin | HTTP API、路由分组、参数绑定与中间件 | 核心 | 已落地 |
-| 前端基础 | React 18 + Vite 5 | SPA 开发与构建 | 核心 | 已落地 |
-| UI 组件 | Ant Design 5 | 表格、表单、弹窗、上传等组件 | 核心 | 已落地 |
-| 前端路由 | React Router 6 | 页面路由与布局 | 核心 | 已落地 |
-| 服务端状态 | TanStack Query 5 | 接口数据缓存与失效刷新 | 核心 | 已落地 |
-| 数据库与向量 | PostgreSQL 16.4 + pgvector 0.8.0 | 业务数据存储与向量相似度检索 | 核心 | 已落地（便携版 + 源码编译扩展） |
-| 数据访问 | `pgx/v5` + `pgvector-go` | 连接池、参数化 SQL、`vector` 字段读写与 `<=>` 查询 | 必须 | 已落地 |
-| AI / 语义推荐 | Embedding 接口 + Go `net/http` | 简历与职位文本向量化 | 必须 | 已实现接口；默认 hash 占位，真实 API 待配置 |
-| | HNSW 索引 + `model_version` + 重建索引接口 | 余弦距离 Top-K 召回，换模型可重算 | 推荐 | 已落地 |
-| 认证与授权 | `golang-jwt/jwt/v5` + `bcrypt` + Gin RBAC 中间件 | 登录态签发校验、密码哈希、三类角色权限隔离、账号停用 | 必须 | 已落地 |
-| 配置管理 | `godotenv` + `os.Getenv` + `.env.example` | 注入数据库、JWT、Embedding 等配置并防泄漏 | 必须 | 已落地 |
-| 数据库迁移 | `goose-db`（v3.29.0）+ SQL 迁移文件 | 启用 `vector` 扩展、建表、建 HNSW 索引、扩展业务表 | 必须 | 已落地（`00001_init.sql`、`00002_features.sql`） |
-| | 种子数据 | 演示数据一键初始化 | 推荐 | 已落地（启动时 `SEED_DEMO=true` 自动写入） |
-| API 文档 | `swaggo/swag` + `gin-swagger` | 接口文档与答辩展示 | 推荐 | 已落地（`/swagger/index.html`，25 个路径） |
-| 日志与监控 | `log/slog` + 请求 ID、访问日志、panic 恢复 | 排障与请求追踪 | 必须 | 已落地 |
-| | `/healthz` 健康检查 + 审计日志 | 部署探活、后台操作留痕 | 推荐 | 已落地（`audit_logs` 表 + 管理端查询） |
-| 错误处理 | 统一响应 `{code,message,data}` + 全局恢复 + `validator/v10` 中文消息 | 统一返回、不泄漏堆栈和 SQL | 必须 | 已落地 |
-| | Axios 拦截器 + TanStack Query 错误态 + React Error Boundary | 统一错误提示与兜底 | 必须 | 已落地 |
-| 测试 | Go `testing` + `httptest` + 接口集成测试 | 核心逻辑与主流程回归 | 必须 | 已落地（`embed`、`resume` 单测 + `app` 集成测试） |
-| | 前端 `Vitest` + React Testing Library | 工具函数/组件测试 | 推荐 | 已落地（Vitest 工具函数测试） |
-| 部署与运维 | 多阶段 `Dockerfile` + `docker-compose.yml` | 容器化部署 | 推荐 | 已提供文件，因本机 Docker/WSL 受限未实际运行验证 |
-| | 前端产物 `go:embed` 进二进制 | 单进程部署 | 必须 | 已落地（`/` 直接访问完整前端） |
-| | 优雅停机 + `pgxpool` 连接池 | 稳定退出、控制并发连接 | 推荐 | 已落地 |
-| 前端状态与表单 | `Axios` 实例 + 拦截器 | 统一 baseURL、token 注入、错误归一化 | 必须 | 已落地 |
-| | React Context 管理登录态 | 跨组件状态共享 | 推荐 | 已落地（未引入 Zustand） |
-| | Ant Design `Form` + 校验规则 | 登录、发布职位、资讯、招聘会、兼职等表单 | 必须 | 已落地 |
-| | TypeScript 严格模式 | 类型安全 | 推荐 | 已落地 |
-| | `ECharts` + 富文本编辑器 + `dayjs` | 统计图表、富文本资讯 | 推荐 | 未做（统计使用 AntD Statistic） |
-| 安全防护 | CORS 白名单 + 参数化查询 + 输入校验 | 限制来源、防 SQL 注入 | 必须 | 已落地 |
-| | 安全响应头 + 登录/推荐接口限流 + 上传大小/类型限制 + 审计日志 | 安全加固 | 推荐 | 已落地 |
-| | 登录态策略（Bearer + localStorage） | 身份认证 | 必须 | 已落地（生产建议改用 HttpOnly Cookie） |
-| CI/CD | GitHub Actions（后端测试 + lint；前端 lint/test/build） | 自动验证 | 推荐 | 已提供 `.github/workflows/ci.yml`（本地未运行） |
-| 脚手架与代码规范 | `golangci-lint` + `gofmt` | 后端代码质量 | 推荐 | 已安装并通过（0 issues） |
-| | `ESLint` + `Prettier` | 前端代码风格统一 | 推荐 | 已落地（0 errors） |
-| | `Air` 热重载 | 开发效率 | 推荐 | 已提供 `server/.air.toml` |
-| | 迁移脚本 + `.env.example` + `.gitignore` + Git 仓库 | 团队协作规范 | 推荐 | 已落地 |
+本项目的做法是：把**简历文本**和**职位描述**都交给 Embedding 模型转换成同一空间里的“语义向量”，再在数据库中计算向量之间的相似度（余弦距离），把最相近的职位排在前面推荐给求职者。这就是实验指导书里的“人工智能功能 6”。
 
-### 必须完成项（验收底线）
+### 系统形态与角色
 
-| 领域 | 必须完成内容 | 状态 |
+- **形态**：B/S 网页应用（浏览器/服务器），不需要安装客户端；前端页面已经打包进后端程序，启动后端后浏览器直接访问即可。
+- **求职者**：注册登录、维护资料与简历（可上传附件）、搜索职位、收藏职位、获取语义推荐、发送并查看求职意向。
+- **招聘企业**：注册登录、维护企业资料、发布职位、查询并收藏人才、查看收到的求职意向。
+- **管理员**：查看平台统计、停用用户、查看审计日志、重建职位向量索引、发布/删除资讯、招聘会与兼职信息。
+
+### 用到的技术（通俗版）
+
+| 名词 | 在本项目里是什么 | 通俗理解 |
 | --- | --- | --- |
-| 数据访问与语义推荐 | `pgx/v5` + `pgvector-go`；Embedding 接入；pgvector 余弦距离 Top-K 查询 | 已完成（Embedding 默认为占位 hash，真实模型待配置） |
-| 认证与授权 | JWT 签发与校验、bcrypt 密码哈希、三类角色 RBAC 中间件、前端 401 处理 | 已完成 |
-| 配置管理 | 环境变量加载、`.env.example` + `.gitignore`、Vite 代理 | 已完成 |
-| 数据库迁移 | `goose-db` 管理 `vector` 扩展、业务表与 HNSW 索引 | 已完成 |
-| 接口与错误处理 | 统一响应结构/错误码；错误中间件 + validator；Axios 拦截器 + Query 错误态 + Error Boundary | 已完成 |
-| 日志与安全 | slog 访问日志 + 请求 ID + panic 恢复；CORS 白名单；参数化查询 + 输入校验；Bearer 鉴权 | 已完成 |
-| 前端必备 | Axios 实例；Ant Design Form 与校验规则 | 已完成 |
-| 测试与部署 | Go 单测与接口集成测试；前端产物 `go:embed` 单二进制部署 | 已完成 |
+| React + Ant Design | 前端页面 | 用户在浏览器里看到和点击的界面 |
+| Go + Gin | 后端服务 | 接收页面请求、处理业务逻辑、读写数据库的“后台程序” |
+| PostgreSQL 16 | 数据库 | 存放用户、职位、资讯、意向等数据 |
+| pgvector | PostgreSQL 的向量扩展 | 让数据库能存“语义向量”并按相似度排序 |
+| Embedding | 文本向量化模型/服务 | 把一段文字变成一串数字（向量），意思越近数字越像 |
+| JWT | 登录令牌 | 登录成功后发给浏览器的“通行证”，后续请求带着它证明身份 |
 
-### 推荐项（非强制，按时间补齐）
+---
 
-| 推荐项 | 作用 | 状态 |
-| --- | --- | --- |
-| Swagger/OpenAPI（`swaggo/swag` + `gin-swagger`） | 接口文档与报告素材 | 已完成 |
-| 种子数据 | 演示数据一键初始化 | 已完成（含用户、职位、资讯、招聘会、兼职） |
-| `golangci-lint` + `gofmt`、`ESLint` + `Prettier` | 代码风格统一 | 已完成 |
-| `/healthz` 健康检查 | 部署探活 | 已完成 |
-| HNSW 索引 + `model_version` + 重建索引接口 | 更换模型可重算向量 | 已完成 |
-| 关键操作审计日志 | 操作留痕 | 已完成（管理端可查看） |
-| TypeScript 严格模式 | 类型安全 | 已完成 |
-| 限流、安全响应头、上传限制 | 安全加固 | 已完成（未引入 DOMPurify） |
-| `Vitest` + React Testing Library | 前端测试 | 已完成基础测试（工具函数） |
-| GitHub Actions CI | 自动验证 | 已提供工作流文件 |
-| `go:embed` 单二进制部署 | 生产部署 | 已完成 |
-| `Air` 热重载配置 | 开发效率 | 已提供配置 |
-| `Dockerfile` + `docker-compose.yml` | 容器化部署 | 已提供文件，未在本机验证 |
-| `ECharts` + 富文本编辑器 + `dayjs` | 统计图、富文本资讯 | 未做（统计用 AntD Statistic） |
-| `Zustand` | 客户端状态管理 | 未用（React Context 替代） |
-| `lefthook`、`Makefile` | 提交钩子与构建入口 | 未用（`scripts/*.sh` 替代 Makefile） |
+## 核心功能
 
-### 最小可交付组合
+| 模块 | 能做什么 | 使用角色 | 对应页面 |
+| --- | --- | --- | --- |
+| 账号与资料 | 注册/登录、角色权限、修改姓名/电话/简介、编辑简历文本、上传并解析简历附件（`.txt` / `.md` / `.pdf`，最大 5MB） | 求职者、企业 | `/login`、`/profile` |
+| 职位查询与发布 | 按关键词搜索职位、查看详情；企业/管理员发布职位（自动生成向量）；求职者收藏职位 | 全部 | `/` |
+| **实时语义职位推荐（功能 6）** | 输入简历文本或一键使用个人简历，返回 Top-K 最相近职位及相似度百分比；管理员可一键重建全部职位向量索引 | 求职者（管理员重建） | `/recommend`、`/admin` |
+| 求职意向 | 求职者向职位发送求职意向并查看记录；企业查看收到的意向；管理员查看全部 | 全部 | `/intents` |
+| 就业指南 | 按“职场资讯 / 热点资讯”分类浏览；管理员发布、删除资讯 | 全部（管理员管理） | `/news` |
+| 招聘会与兼职 | 浏览各地招聘会与兼职信息；管理员发布、删除 | 全部（管理员管理） | `/job-fairs` |
+| 人才查询与收藏 | 企业/管理员按姓名、简介、简历内容检索求职者并收藏人才 | 企业、管理员 | `/talents` |
+| 个人中心 | 维护资料与简历、查看个人统计（意向数/收藏数/简历字数等）、查看收藏的职位或人才 | 求职者、企业 | `/profile` |
+| 后台管理 | 平台统计卡片、用户列表与停用、审计日志、重建向量索引 | 管理员 | `/admin` |
+| 工程配套 | Swagger 接口文档、健康检查、限流、安全响应头、审计日志、单元/集成测试、Docker 与 CI 配置 | 开发/测试 | `/swagger/index.html`、`/healthz` |
 
-Go + Gin + `pgx/v5` + `pgvector-go` + PostgreSQL 16.4 + pgvector 0.8.0 + Embedding 接口 + JWT/bcrypt/RBAC + 环境变量配置 + goose-db 迁移 + 统一响应/错误处理 + Axios + Ant Design + React Router + TanStack Query + `go:embed` 单二进制。真实语义推荐只需在 `.env` 配置可用的 Embedding API 并重建索引。
+> 说明：企业侧“发送招聘意向”暂未单独提供入口，企业可浏览、收藏人才并查看收到的求职意向。
 
-## 目录结构与扩展点
+---
 
-### 后端分层（`server/`）
+## 目录结构说明
 
-```
-server/
-├── cmd/server/main.go              # 极薄入口：加载配置 → app.New → 种子数据 → 启动 HTTP + 优雅停机
-├── internal/
-│   ├── app/                        # 应用装配层
-│   │   ├── app.go                  #   依赖组装：store → embedder → services → middleware → router
-│   │   ├── modules.go              #   RouteModule 接口与 buildModules() 模块注册表（后端扩展点）
-│   │   ├── seed.go                 #   演示数据种子与向量补齐
-│   │   └── app_test.go             #   接口集成测试（TEST_DATABASE_URL）
-│   ├── config/config.go            # 环境变量配置
-│   ├── model/model.go              # 领域模型（User / Job / Intent / News / Stats ...）
-│   ├── repository/                 # 数据访问抽象层
-│   │   ├── repository.go           #   仓储接口 + ErrNotFound / ErrConflict + Repositories 聚合
-│   │   └── postgres/               #   pgx + pgvector 实现（store.go / jobs.go / content.go）
-│   ├── service/                    # 业务服务层（依赖仓储接口，不依赖 gin/pgx）
-│   │   ├── services.go             #   Services 聚合
-│   │   ├── auth.go / job.go / intent.go / content.go / favorite.go / admin.go
-│   │   └── errors.go               #   service 哨兵错误与 ValidationError
-│   ├── handler/                    # HTTP 处理层（每个模块实现 Name + RegisterRoutes）
-│   │   ├── common.go               #   统一响应 Envelope、错误映射、审计辅助
-│   │   ├── auth.go / jobs.go / intents.go / content.go / favorites.go / admin.go / health.go
-│   ├── middleware/middleware.go    # 安全响应头、访问日志、CORS、JWT 鉴权、角色校验、限流
-│   ├── security/token.go           # JWT TokenManager（签发/解析）
-│   ├── embed/embed.go              # Embedding 接口 + 提供方注册表（ProviderFactory）
-│   ├── resume/resume.go            # 简历附件解析（txt/md/pdf）
-│   └── webui/embed.go              # go:embed 前端产物 + SPA 回退
-├── migrations/                     # goose SQL 迁移（00001_init.sql、00002_features.sql）
-├── docs/                           # swag 生成的 Swagger 文档
-└── .air.toml                       # 热重载配置
-```
-
-### 前端分层（`web/src/`）
-
-```
-web/src/
-├── main.tsx                        # 入口：ConfigProvider / QueryClient / Router / AuthProvider / ErrorBoundary
-├── app/
-│   ├── App.tsx                     # 布局、菜单与路由渲染（菜单由路由元数据自动生成）
-│   └── routes.tsx                  # appRoutes 路由注册表（前端扩展点）
-├── shared/
-│   ├── api/http.ts                 # Axios 实例、拦截器、token/user 存储、ApiEnvelope
-│   ├── api/types.ts                # 领域类型与 roleLabel
-│   ├── auth/AuthContext.tsx        # 登录态 Context
-│   ├── components/ErrorBoundary.tsx
-│   └── utils.ts / utils.test.ts
-├── features/                       # 按业务功能划分，每个功能自带 api.ts + 页面
-│   ├── auth/ (api.ts, LoginPage.tsx)
-│   ├── jobs/ (api.ts, JobsPage.tsx)
-│   ├── recommend/ (api.ts, RecommendPage.tsx)
-│   ├── intents/ (api.ts, IntentsPage.tsx)
-│   ├── favorites/ (api.ts)
-│   ├── profile/ (api.ts, ProfilePage.tsx)
-│   ├── news/ (api.ts, NewsPage.tsx)
-│   ├── job-fairs/ (api.ts, JobFairsPage.tsx)
-│   ├── talents/ (api.ts, TalentsPage.tsx)
-│   └── admin/ (api.ts, AdminPage.tsx)
-└── test/setup.ts
+```text
+semantic-job-matc/
+├── README.md                  # 本文件：面向全体成员的使用说明
+├── 分工详细.md                # 四人团队角色分工、交接与协作流程
+├── .env.example               # 环境变量模板（复制为 .env 使用）
+├── .env                       # 本地实际配置（已被 .gitignore 忽略，不要提交）
+├── Dockerfile                 # 容器化构建文件（可选，需 Docker 环境）
+├── docker-compose.yml         # 一键启动 PostgreSQL + 应用（可选）
+├── .github/workflows/ci.yml   # GitHub Actions 自动检查配置
+├── scripts/                   # 常用一键脚本
+│   ├── db-start.sh            #   启动本地 PostgreSQL 16
+│   ├── db-stop.sh             #   停止本地 PostgreSQL 16
+│   ├── migrate.sh             #   执行数据库迁移
+│   └── build-web.sh           #   构建前端并同步到后端内嵌目录
+├── server/                    # 后端（Go + Gin + pgx + pgvector）
+│   ├── cmd/server/main.go     #   程序入口（启动 HTTP、优雅停机）
+│   ├── internal/
+│   │   ├── app/               #   依赖装配、模块注册（modules.go）、演示数据（seed.go）
+│   │   ├── config/            #   环境变量读取
+│   │   ├── model/             #   数据模型定义
+│   │   ├── repository/        #   数据访问接口；postgres/ 为 PostgreSQL 实现
+│   │   ├── service/           #   业务逻辑（认证、职位与推荐、意向、内容、收藏、后台、审计）
+│   │   ├── handler/           #   HTTP 接口处理（按模块拆分，含 Swagger 注释）
+│   │   ├── middleware/        #   登录校验、角色校验、限流、安全头、访问日志、CORS
+│   │   ├── security/          #   JWT 令牌签发与解析
+│   │   ├── embed/             #   Embedding 提供方（hash / openai_compatible，可扩展）
+│   │   ├── resume/            #   简历附件解析（txt / md / pdf）
+│   │   └── webui/             #   内嵌前端产物（dist）与 SPA 回退
+│   ├── migrations/            #   数据库迁移 SQL（00001_init.sql、00002_features.sql）
+│   ├── docs/                  #   自动生成的 Swagger 文档
+│   └── .air.toml              #   后端热重载配置（可选）
+└── web/                       # 前端（React 18 + Vite + Ant Design + TypeScript）
+    ├── src/
+    │   ├── main.tsx           #   前端入口
+    │   ├── app/               #   App.tsx（布局/菜单）、routes.tsx（路由注册表）
+    │   ├── shared/            #   公共能力：Axios 请求、类型、登录态、错误边界、工具函数
+    │   └── features/          #   按功能划分的页面与接口封装
+    │       ├── auth/          #     登录/注册
+    │       ├── jobs/          #     职位查询与发布
+    │       ├── recommend/     #     语义推荐
+    │       ├── intents/       #     求职意向
+    │       ├── favorites/     #     收藏（接口）
+    │       ├── profile/       #     个人中心
+    │       ├── news/          #     就业指南
+    │       ├── job-fairs/     #     招聘会与兼职
+    │       ├── talents/       #     人才查询
+    │       └── admin/         #     后台管理
+    ├── package.json           #   前端依赖与脚本
+    ├── vite.config.ts         #   开发端口 5173 与接口代理配置
+    └── eslint.config.js       #   代码规范配置
 ```
 
-### 扩展点指南
+**“我想改某个东西，去哪里找？”**
 
-**新增后端业务模块（以“兼职信息”类模块为例）**
+| 想做的事 | 去哪里 |
+| --- | --- |
+| 改某个页面的文字或交互 | `web/src/features/<模块>/XxxPage.tsx` |
+| 新增一个页面/菜单 | 在 `web/src/features/` 新建目录，再到 `web/src/app/routes.tsx` 增加一条路由 |
+| 改接口地址或请求封装 | 各 `web/src/features/<模块>/api.ts`；公共拦截器在 `web/src/shared/api/http.ts` |
+| 新增或修改后端接口 | `server/internal/handler/`（接口层）→ `server/internal/service/`（业务）→ `server/internal/repository/`（数据） |
+| 新增后端模块 | 写迁移 SQL、仓储、服务、handler 后，在 `server/internal/app/modules.go` 的 `buildModules()` 追加一行 |
+| 改数据库表结构 | 在 `server/migrations/` 新增迁移文件（只增不改），执行 `./scripts/migrate.sh` |
+| 改环境变量或默认值 | `.env`、`.env.example`、`server/internal/config/config.go` |
+| 新增 Embedding 模型/服务商 | 在 `server/internal/embed/` 实现 `Embedder` 并用 `RegisterProvider` 注册 |
+| 改演示数据 | `server/internal/app/seed.go` |
+| 改接口文档 | 更新 handler 上的注释后执行 `cd server && swag init -g cmd/server/main.go -o docs --parseInternal` |
 
-1. 数据库：在 `server/migrations/` 新增迁移文件（只增不改），执行 `./scripts/migrate.sh`。
-2. 模型与仓储：在 `internal/model` 增加实体；在 `internal/repository/repository.go` 增加接口方法，并在 `internal/repository/postgres/` 实现（用 `mapErr` 映射 `ErrNotFound` / `ErrConflict`）。
-3. 服务：在 `internal/service/` 新增服务并挂到 `Services` 聚合（`services.go`）。
-4. 处理器：在 `internal/handler/` 新建文件，定义 `XxxHandler`，实现 `Name() string` 与 `RegisterRoutes(api *gin.RouterGroup, mw *middleware.Manager)`，并补充 Swagger 注释。
-5. 注册：在 `internal/app/modules.go` 的 `buildModules` 列表追加该 handler；在 `internal/app/seed.go` 按需补充种子数据。
-6. 文档与测试：执行 `cd server && swag init -g cmd/server/main.go -o docs --parseInternal` 更新 Swagger，并在 `internal/app/app_test.go` 增加接口测试。
+---
 
-**新增 Embedding 提供方**
+## 环境依赖与安装步骤
 
-实现 `embed.Embedder` 接口（`Embed` / `ModelVersion` / `Dim`），在 `init()` 中调用 `embed.RegisterProvider("my-provider", factory)`，然后在 `.env` 设置 `EMBEDDING_PROVIDER=my-provider`。无需修改 `New()` 或任何业务代码。
+### 1. 环境依赖
 
-**新增前端页面**
+| 依赖 | 版本 / 要求 | 用途 | 当前机器情况 |
+| --- | --- | --- | --- |
+| Go | 1.22 及以上 | 编译、运行后端 | 已安装 go1.27.5 |
+| Node.js + npm | Node 18 及以上 | 安装前端依赖、开发与构建 | 已安装 Node 22.23.4 / npm 10.9.9 |
+| PostgreSQL 16 + pgvector | 16.x + pgvector 0.8.x | 存储业务数据与职位向量 | 已安装便携版，位于 `C:\Users\李响\.local\pg16` |
+| 数据库迁移工具 | `goose-db`（v3.29.0） | 执行 `server/migrations` 下的 SQL | 已安装（`C:\Users\李响\go\bin\goose-db.exe`） |
+| Git Bash 或终端 | — | 执行脚本与命令 | 已具备 |
+| Embedding 服务（可选） | OpenAI 兼容的 `/embeddings` 接口 | 真实语义向量 | 未配置，默认使用离线占位 `hash` |
+| Docker（可选） | Docker Desktop + Compose | 容器化运行数据库与应用 | 已安装但当前机器 WSL 受限，未使用 |
+| 开发辅助（可选） | `golangci-lint`、`air`、`swag`、`sqlc` | 代码检查、热重载、文档生成 | 已安装 |
 
-1. 在 `web/src/features/<name>/` 新建 `api.ts`（复用 `shared/api/http.ts` 的 `http` / `unwrap`）和页面组件。
-2. 在 `web/src/app/routes.tsx` 的 `appRoutes` 追加一条路由（`path`、`label`、`element`，可选 `roles` / `auth` / `showInMenu`）。
-3. 菜单与路由会自动生成；管理员/企业专属入口由 `roles` 控制。若新增公共类型，放到 `web/src/shared/api/types.ts`。
+> **重要提示**：当前这台机器已经完成全部环境安装，可以直接跳到“启动及使用方法”。只有换到新机器或重装环境时，才需要按下面步骤从头安装。
 
-**替换基础设施**
+### 2. 安装步骤（从零开始）
 
-- 仓储：service 只依赖 `repository` 接口，可在不改业务逻辑的前提下替换为其他数据库/缓存实现。
-- 审计：`service.AuditService.Record` 是统一埋点入口，可改为异步队列或外部日志系统。
-- 认证：令牌逻辑集中在 `internal/security/token.go` 与 `middleware.AuthRequired`，可平滑切换 Cookie 方案。
-- 前端请求：`shared/api/http.ts` 统一处理 baseURL、token 注入与 401；接口按功能拆分到各 `features/*/api.ts`。
-
-## 功能与页面
-
-前端页面（按功能分布在 `web/src/features/*/`，路由注册表见 `web/src/app/routes.tsx`）：
-
-| 路由 | 页面 | 说明 |
-| --- | --- | --- |
-| `/` | 职位查询 | 关键词搜索、发布职位（企业/管理员）、收藏职位、发送求职意向（求职者） |
-| `/recommend` | 语义推荐 | 输入简历文本或一键填入个人简历，调用 `/api/recommend` 展示 Top-K 职位与相似度 |
-| `/intents` | 求职意向 | 求职者查看自己的意向；企业查看收到的意向；管理员查看全部 |
-| `/news` | 就业指南 | 按“职场资讯 / 热点资讯”筛选；管理员发布、删除 |
-| `/job-fairs` | 招聘会 | 招聘会与兼职信息列表；管理员发布、删除 |
-| `/talents` | 人才查询 | 企业/管理员按关键词检索求职者、收藏人才 |
-| `/profile` | 个人中心 | 资料完善、简历文本编辑与附件上传解析（.txt/.md/.pdf）、我的统计、我的收藏 |
-| `/admin` | 后台管理 | 平台统计、用户停用、重建向量索引、审计日志 |
-| `/login` | 登录 / 注册 | 求职者与企业注册、登录；演示账号提示 |
-
-后端接口（Swagger 文档：`http://localhost:18080/swagger/index.html`）：
-
-- 系统：`GET /healthz`
-- 认证与资料：`POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/me`、`PUT /api/auth/me`、`POST /api/auth/resume/upload`
-- 职位：`GET /api/jobs`、`GET /api/jobs/:id`、`POST /api/jobs`
-- 语义推荐：`POST /api/recommend`
-- 求职意向：`POST /api/jobs/:id/intents`、`GET /api/intents`
-- 就业指南：`GET /api/news`、`GET /api/news/:id`、`POST /api/news`、`DELETE /api/news/:id`
-- 招聘会 / 兼职：`GET|POST /api/job-fairs`、`DELETE /api/job-fairs/:id`、`GET|POST /api/part-time-jobs`、`DELETE /api/part-time-jobs/:id`
-- 人才 / 收藏：`GET /api/talents`、`GET|POST /api/favorites`、`DELETE /api/favorites/:type/:id`
-- 统计与后台：`GET /api/stats/me`、`GET /api/admin/stats`、`GET /api/admin/users`、`PUT /api/admin/users/:id/disabled`、`GET /api/admin/audit-logs`、`POST /api/admin/reindex`
-
-统一响应结构：`{"code":0,"message":"ok","data":...}`；错误时 `code` 非 0、`message` 为中文说明。`/api/*` 未命中返回 JSON 404，其余未知路径回退前端 `index.html`（SPA 路由）。
-
-## 安装步骤
-
-### 1. 运行环境（当前机器已安装）
-
-| 依赖项 | 版本 / 位置 | 说明 |
-| --- | --- | --- |
-| Go | go1.27.5 windows/amd64（GOROOT `D:\go`） | 后端编译与运行 |
-| Node.js / npm | v22.23.4 / 10.9.9 | 前端依赖、构建、lint 与测试（本机同时装有 pnpm 12.15.0） |
-| PostgreSQL | 16.4 便携版，`C:\Users\李响\.local\pg16\pgsql` | 数据目录 `C:\Users\李响\.local\pg16\data`，本地 `localhost:5432`，数据库 `jobmatc`（测试库 `jobmatc_test`），用户 `postgres`（trust 认证） |
-| pgvector | 0.8.0（`vector.dll` + `vector.control` + `vector--0.8.0.sql`） | 由源码用 MSYS2 gcc 编译后放入 PG 安装目录（Docker/WSL 在当前环境被策略禁用，改用此方案） |
-| 迁移工具 | `goose-db` v3.29.0（`C:\Users\李响\go\bin\goose-db.exe`） | 注意：`~/.local/bin/goose` 是另一个同名 AI CLI，迁移请用 `goose-db` |
-| Go 工具 | `golangci-lint` 2.16.0、`air` 1.68.0、`swag`、`sqlc` 1.31.1、`staticcheck`、`dlv`、`gopls` | 位于 `C:\Users\李响\go\bin` |
-
-### 2. 启动数据库
+**第 1 步：获取代码**
 
 ```bash
-# 在项目根目录（Git Bash）
-./scripts/db-start.sh
-# 停止
-./scripts/db-stop.sh
+git clone 【你的仓库地址】
+cd semantic-job-matc
 ```
 
-数据库为便携版、未注册为 Windows 服务，重启电脑后需重新执行 `./scripts/db-start.sh`。
+**第 2 步：准备并启动数据库**
 
-### 3. 执行数据库迁移
+- 本机（已配置好便携版 PostgreSQL 16 + pgvector）：
+
+  ```bash
+  ./scripts/db-start.sh     # 启动数据库，监听 localhost:5432
+  ./scripts/db-stop.sh      # 需要时停止数据库
+  ```
+
+- 换到新机器时，可选任一方式：
+  - 使用 Docker（推荐有 Docker 的机器）：`docker compose up -d db`，镜像为 `pgvector/pgvector:pg16`，数据库名 `jobmatc`、用户 `postgres`、密码 `postgres`；
+  - 或自行安装 PostgreSQL 16 并启用 pgvector 扩展，创建数据库 `jobmatc` 与测试库 `jobmatc_test`，把连接串写入 `.env` 的 `DATABASE_URL`。
+
+**第 3 步：执行数据库迁移**
 
 ```bash
 ./scripts/migrate.sh
-# 等价于：
-# goose-db -dir server/migrations postgres "postgres://postgres@localhost:5432/jobmatc?sslmode=disable" up
 ```
 
-迁移 `00001_init.sql` 创建 `vector` 扩展、`users`、`jobs`、`job_embeddings`（`vector(256)` + HNSW 余弦索引）、`job_intents`；`00002_features.sql` 增加用户资料字段、`news`、`job_fairs`、`part_time_jobs`、`favorites`、`audit_logs` 表。
+迁移会自动创建 `vector` 扩展、用户表、职位表、职位向量表、求职意向表，以及资讯、招聘会、兼职、收藏、审计日志等表。
 
-### 4. 后端依赖与运行
+> 注意：迁移工具是 `goose-db`，不是 `goose`（本机的 `goose` 是另一个同名 AI 工具，直接输入 `goose` 会进入对话界面）。
+
+**第 4 步：准备配置文件**
+
+```bash
+cp .env.example .env
+```
+
+本机已经存在 `.env`，默认值即可本地运行；如换机器，请按“配置说明”检查 `DATABASE_URL` 等配置。
+
+**第 5 步：安装后端依赖**
 
 ```bash
 cd server
 go mod download
-go run ./cmd/server
-# 或构建二进制：
-go build -o bin/server.exe ./cmd/server && ./bin/server.exe
 ```
 
-首次启动且 `SEED_DEMO=true` 时会自动创建 3 个演示账号、6 条示例职位、2 条资讯、2 场招聘会、2 条兼职，并为缺少向量的职位生成向量。
-
-### 5. 前端依赖与运行
+**第 6 步：安装前端依赖**
 
 ```bash
 cd web
 npm install
-npm run dev          # 开发模式：http://localhost:5173
-npm run lint         # ESLint
-npm run test         # Vitest
-npm run build        # 构建到 web/dist
 ```
 
-构建前端并同步到 Go 内嵌目录（更新单二进制页面）：
+如果 `npm install` 报“连接被拒绝（10061）”，说明本机 npm 配了失效代理，可改用下面的命令（使用环境变量里的可用代理和国内镜像源）：
 
 ```bash
-./scripts/build-web.sh
-cd server && go build -o bin/server.exe ./cmd/server
+npm install --proxy "$HTTP_PROXY" --https-proxy "$HTTP_PROXY" --registry https://registry.npmmirror.com
 ```
 
-> 若 `npm install` 报代理连接被拒绝，说明本机 npm 配置了失效代理（`npm config get proxy` 曾为 `http://127.0.0.1:7897`），可改用环境中的可用代理并指定镜像源：
-> `npm install --proxy "$HTTP_PROXY" --https-proxy "$HTTP_PROXY" --registry https://registry.npmmirror.com`
+**第 7 步（可选）：准备测试数据库**
 
-### 6. 运行测试
-
-```bash
-# 后端单元测试 + 接口集成测试（需要 jobmatc_test 库并已迁移）
-cd server
-TEST_DATABASE_URL="postgres://postgres@localhost:5432/jobmatc_test?sslmode=disable" go test ./...
-golangci-lint run ./...
-
-# 前端
-cd web && npm run lint && npm run test && npm run build
-```
-
-创建并迁移测试库（一次即可）：
+运行后端接口集成测试需要测试库 `jobmatc_test`（与开发库 `jobmatc` 分开，避免污染演示数据）：
 
 ```bash
 psql -h localhost -p 5432 -U postgres -d postgres -c "CREATE DATABASE jobmatc_test;"
 goose-db -dir server/migrations postgres "postgres://postgres@localhost:5432/jobmatc_test?sslmode=disable" up
 ```
 
-### 7. Docker Compose（可选，未在本机验证）
-
-项目根目录提供 `Dockerfile` 与 `docker-compose.yml`（`pgvector/pgvector:pg16` + 应用容器，入口脚本自动执行 goose 迁移）。在支持 Docker 的机器上：
+**第 8 步：构建前端并内嵌到后端（修改前端后需要）**
 
 ```bash
-docker compose up --build
+./scripts/build-web.sh
+cd server
+go build -o bin/server.exe ./cmd/server
 ```
 
-当前机器因 WSL 被安全策略禁止，Docker 守护进程无法启动，此方式未实际验证。
+---
 
-## 运行方式
+## 启动及使用方法
 
-1. **数据库**：`./scripts/db-start.sh`（监听 `localhost:5432`）。
-2. **后端**（Go / Gin）：
+### 方式一：最简体验（推荐第一次使用）
 
-   ```bash
-   cd server && ./bin/server.exe
-   # 或：go run ./cmd/server
-   ```
-
-   - 后端地址：`http://localhost:18080`（`SERVER_PORT` 可改；本机 8080/8081 被 `llama` 进程占用，故使用 18080）。
-   - 单二进制内嵌前端：`http://localhost:18080/`（已通过 `go:embed` 托管 `web/dist`，无需启动 Vite）。
-   - 健康检查：`GET http://localhost:18080/healthz`。
-   - Swagger UI：`http://localhost:18080/swagger/index.html`。
-
-3. **前端开发模式**（可选）：
-
-   ```bash
-   cd web && npm run dev
-   ```
-
-   前端地址：`http://localhost:5173`；Vite 将 `/api`、`/healthz` 代理到 `http://localhost:18080`。
-
-4. **演示账号**（密码均为 `demo1234`）：
-   - 求职者：`seeker@demo.local`
-   - 招聘企业：`employer@demo.local`
-   - 管理员：`admin@demo.local`
-
-## 使用示例
-
-### 页面流程
-
-1. 打开 `http://localhost:18080/`（或开发地址 `http://localhost:5173`），在“职位查询”页浏览/搜索职位。
-2. 用 `seeker@demo.local` 登录：
-   - 在“个人中心”完善资料、编辑简历文本或上传 `.txt/.md/.pdf` 简历附件自动解析；
-   - 在“语义推荐”页点击“使用我的简历”或输入简历文本，点击“开始语义推荐”，查看带相似度分数的 Top-K 职位；
-   - 在“职位查询”页收藏职位、发送求职意向；在“求职意向”页查看记录；在“个人中心”查看收藏与统计。
-3. 用 `employer@demo.local` 登录：发布职位（同步生成向量）、在“人才查询”检索并收藏求职者、在“求职意向”查看收到的意向。
-4. 用 `admin@demo.local` 登录：进入“后台管理”查看平台统计、停用用户、重建向量索引、查看审计日志；在“就业指南”“招聘会”页面发布或删除资讯、招聘会与兼职信息。
-
-### 接口示例
+适合只想看页面、做演示或写文档的成员：
 
 ```bash
-# 健康检查
-curl http://localhost:18080/healthz
+# 1. 确保数据库已启动（重启电脑后需要执行一次）
+./scripts/db-start.sh
 
-# 登录获取 token
-TOKEN=$(curl -s -X POST http://localhost:18080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"seeker@demo.local","password":"demo1234"}' | python -c "import sys,json;print(json.load(sys.stdin)['data']['token'])")
-
-# 更新资料 / 保存简历文本
-curl -s -X PUT http://localhost:18080/api/auth/me \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"name":"求职者小林","phone":"13800000000","bio":"关注推荐系统","resumeText":"做过推荐系统，熟悉协同过滤与Embedding召回"}'
-
-# 上传简历附件并解析（.txt/.md/.pdf，最大 5MB）
-curl -s -X POST http://localhost:18080/api/auth/resume/upload \
-  -H "Authorization: Bearer $TOKEN" \
-  -F "file=@resume.txt"
-
-# 语义职位推荐
-curl -s -X POST http://localhost:18080/api/recommend \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"resumeText":"做过推荐系统，熟悉协同过滤和Embedding召回","topK":3}'
-
-# 职位列表 / 搜索
-curl "http://localhost:18080/api/jobs?q=Go&limit=10"
-
-# 收藏职位 / 查看收藏
-curl -s -X POST http://localhost:18080/api/favorites \
-  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
-  -d '{"targetType":"job","targetId":1}'
-curl "http://localhost:18080/api/favorites?type=job" -H "Authorization: Bearer $TOKEN"
-
-# 就业指南 / 招聘会 / 兼职（公开查询）
-curl "http://localhost:18080/api/news?category=职场资讯"
-curl http://localhost:18080/api/job-fairs
-curl http://localhost:18080/api/part-time-jobs
-
-# 企业发布职位（需 employer 或 admin 令牌）
-curl -s -X POST http://localhost:18080/api/jobs \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $EMPLOYER_TOKEN" \
-  -d '{"title":"向量检索工程师","company":"星云科技","city":"北京","description":"负责向量数据库与语义召回系统开发，熟悉 pgvector、HNSW 索引和 Go 后端开发。"}'
-
-# 求职者发送求职意向 / 查看意向
-curl -s -X POST http://localhost:18080/api/jobs/1/intents \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"message":"我有推荐系统项目经验，希望应聘"}'
-curl http://localhost:18080/api/intents -H "Authorization: Bearer $TOKEN"
-
-# 企业人才查询与收藏
-curl "http://localhost:18080/api/talents?q=推荐" -H "Authorization: Bearer $EMPLOYER_TOKEN"
-curl -s -X POST http://localhost:18080/api/favorites \
-  -H "Content-Type: application/json" -H "Authorization: Bearer $EMPLOYER_TOKEN" \
-  -d '{"targetType":"talent","targetId":2}'
-
-# 管理员：统计、用户管理、审计日志、重建索引
-curl http://localhost:18080/api/admin/stats -H "Authorization: Bearer $ADMIN_TOKEN"
-curl http://localhost:18080/api/admin/users -H "Authorization: Bearer $ADMIN_TOKEN"
-curl "http://localhost:18080/api/admin/audit-logs?limit=20" -H "Authorization: Bearer $ADMIN_TOKEN"
-curl -s -X POST http://localhost:18080/api/admin/reindex -H "Authorization: Bearer $ADMIN_TOKEN"
+# 2. 启动后端（内置前端页面）
+cd server
+./bin/server.exe
+# 或者：go run ./cmd/server
 ```
 
-## 关键配置说明
+启动后访问：
 
-配置文件：项目根目录 `.env`（模板见 `.env.example`，已被 `.gitignore` 排除）。后端从当前目录的 `.env`、`../.env`、`../../.env` 依次尝试加载。
+| 地址 | 用途 |
+| --- | --- |
+| http://localhost:18080/ | 系统主页（已内嵌前端页面） |
+| http://localhost:18080/swagger/index.html | Swagger 接口文档（可在线调试接口） |
+| http://localhost:18080/healthz | 健康检查（返回 `db: up` 表示服务与数据库正常） |
 
-| 环境变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `SERVER_PORT` | `18080` | 后端监听端口 |
-| `DATABASE_URL` | `postgres://postgres@localhost:5432/jobmatc?sslmode=disable` | PostgreSQL 连接串 |
-| `JWT_SECRET` | `dev-secret-change-me`（本地 `.env` 为 `local-dev-secret-please-change`） | JWT 签名密钥，生产必须更换 |
-| `JWT_EXPIRE_HOURS` | `24` | 令牌有效期（小时） |
-| `EMBEDDING_PROVIDER` | `hash` | `hash`（本地占位）或 `openai_compatible`（真实 Embedding API） |
-| `EMBEDDING_MODEL` | `hash-v1` | 模型名；也作为 `job_embeddings.model_version` 写入数据库 |
-| `EMBEDDING_DIM` | `256` | 向量维度，必须与数据库 `vector(256)` 一致 |
-| `EMBEDDING_API_BASE` | 空 | `openai_compatible` 时的接口基地址（如 `https://api.example.com/v1`） |
-| `EMBEDDING_API_KEY` | 空 | Embedding 服务 API Key |
-| `CORS_ALLOW_ORIGINS` | `http://localhost:5173` | 允许的前端来源，逗号分隔（使用单二进制 18080 访问时可按需加入 `http://localhost:18080`） |
-| `SEED_DEMO` | `true` | 首次启动时自动写入演示账号与示例数据 |
+首次启动会自动写入演示数据：3 个演示账号、6 条示例职位、2 条资讯、2 场招聘会、2 条兼职信息。
 
-前端配置：`web/vite.config.ts` 中 `server.proxy` 将 `/api` 与 `/healthz` 代理到 `http://localhost:18080`；生产构建由 Go 内嵌静态文件托管，前端以相对路径 `/api/...` 发起请求。
+### 方式二：开发模式（前后端分离，改代码即时生效）
 
-安全提示：`.env` 中的数据库密码、JWT 密钥、Embedding API Key 不要提交到仓库。
+适合前端/后端开发成员，需要打开三个终端：
+
+```bash
+# 终端 1：数据库（已启动可跳过）
+./scripts/db-start.sh
+
+# 终端 2：后端
+cd server && go run ./cmd/server
+
+# 终端 3：前端开发服务器（支持热更新）
+cd web && npm run dev
+```
+
+开发模式访问 http://localhost:5173 ，Vite 会把 `/api` 和 `/healthz` 自动转发到 `http://localhost:18080`。
+
+> 8080、8081 端口在本机被其他程序占用，所以后端使用 **18080**；如需改端口，请同时修改 `.env` 的 `SERVER_PORT` 和 `web/vite.config.ts` 中的代理地址。
+
+### 演示账号
+
+| 角色 | 邮箱 | 密码 | 能做什么 |
+| --- | --- | --- | --- |
+| 求职者 | `seeker@demo.local` | `demo1234` | 维护简历、语义推荐、收藏职位、发送求职意向 |
+| 招聘企业 | `employer@demo.local` | `demo1234` | 发布职位、查询/收藏人才、查看收到的意向 |
+| 管理员 | `admin@demo.local` | `demo1234` | 后台统计、用户停用、审计日志、重建索引、发布资讯/招聘会/兼职 |
+
+### 按角色的体验流程
+
+**求职者**
+
+1. 打开首页 → 右上角“登录 / 注册” → 用 `seeker@demo.local` 登录。
+2. 进入“个人中心”：完善资料，粘贴简历文本，或上传 `.txt / .md / .pdf` 简历附件自动解析，点击“保存资料”。
+3. 进入“语义推荐”：点击“使用我的简历”或直接输入“做过推荐系统，熟悉协同过滤、Embedding 召回”，点击“开始语义推荐”，查看带相似度百分比的推荐职位。
+4. 回到“职位查询”：搜索职位、收藏职位、发送求职意向；在“求职意向”和“个人中心”查看记录与统计。
+5. 在“就业指南”“招聘会”浏览资讯、招聘会与兼职信息。
+
+**招聘企业**
+
+1. 用 `employer@demo.local` 登录。
+2. 在“职位查询”点击“发布职位”，填写职位信息并提交（系统会自动为新职位生成向量）。
+3. 在“人才查询”按关键词检索求职者并收藏；在“求职意向”查看收到的意向。
+
+**管理员**
+
+1. 用 `admin@demo.local` 登录。
+2. 进入“后台管理”：查看平台统计、停用用户、查看审计日志、点击“重建职位向量索引”。
+3. 在“就业指南”“招聘会”页面发布或删除资讯、招聘会与兼职信息。
+
+### 常用开发与检查命令
+
+```bash
+# 后端测试（含接口集成测试，需要 jobmatc_test 库）
+cd server
+TEST_DATABASE_URL="postgres://postgres@localhost:5432/jobmatc_test?sslmode=disable" go test ./...
+golangci-lint run ./...
+
+# 前端检查
+cd web
+npm run lint     # 代码规范检查
+npm run test     # 单元测试（Vitest）
+npm run build    # 生产构建（输出到 web/dist）
+
+# 更新内嵌前端到后端二进制
+./scripts/build-web.sh
+cd server && go build -o bin/server.exe ./cmd/server
+```
+
+### 停止服务
+
+- 后端 / 前端开发服务器：在对应终端按 `Ctrl + C`；
+- 数据库：在项目根目录执行 `./scripts/db-stop.sh`。
+
+---
+
+## 配置说明
+
+后端配置全部来自项目根目录的 `.env` 文件（模板见 `.env.example`）。后端启动时会依次尝试读取当前目录、上级目录、上上级目录的 `.env`，所以从 `server/` 目录启动也能读到根目录的 `.env`。
+
+| 配置项 | 默认值 | 作用 | 什么时候需要修改 |
+| --- | --- | --- | --- |
+| `SERVER_PORT` | `18080` | 后端监听端口 | 端口冲突时修改，同时改前端代理地址 |
+| `DATABASE_URL` | `postgres://postgres@localhost:5432/jobmatc?sslmode=disable` | PostgreSQL 连接串 | 数据库地址/账号/库名不同时修改 |
+| `JWT_SECRET` | `dev-secret-change-me`（本地 `.env` 为 `local-dev-secret-please-change`） | 登录令牌签名密钥 | 正式部署前必须改成随机长字符串 |
+| `JWT_EXPIRE_HOURS` | `24` | 登录令牌有效小时数 | 需要调整登录时长时修改 |
+| `EMBEDDING_PROVIDER` | `hash` | 向量化方式：`hash` 为离线占位，`openai_compatible` 为真实模型服务 | 需要真实语义推荐时改为 `openai_compatible` |
+| `EMBEDDING_MODEL` | `hash-v1` | 模型名称，同时写入数据库 `model_version` 字段 | 切换模型时修改；修改后需重建索引 |
+| `EMBEDDING_DIM` | `256` | 向量维度，必须与数据库 `vector(256)` 一致 | 更换模型且维度不同时需同时修改数据库迁移 |
+| `EMBEDDING_API_BASE` | 空 | 真实 Embedding 服务的接口地址（如 `https://api.example.com/v1`） | 使用 `openai_compatible` 时必填 |
+| `EMBEDDING_API_KEY` | 空 | 真实 Embedding 服务的 API Key | 使用 `openai_compatible` 时必填，不要提交到仓库 |
+| `CORS_ALLOW_ORIGINS` | `http://localhost:5173` | 允许跨域访问的前端来源（逗号分隔） | 用 5173 开发时保持默认；通过 18080 访问一般无需跨域；部署到域名后改成实际域名 |
+| `SEED_DEMO` | `true` | 首次启动自动写入演示账号与示例数据 | 正式环境可设为 `false` |
+
+**前端配置**：`web/vite.config.ts` 中开发端口为 `5173`，代理 `/api`、`/healthz` 到 `http://localhost:18080`。前端生产构建产物位于 `web/dist`，需要执行 `./scripts/build-web.sh` 同步到 `server/internal/webui/dist` 后重新编译后端才会生效。
+
+**切换到真实 Embedding 模型（可选）**：
+
+1. 在 `.env` 中设置 `EMBEDDING_PROVIDER=openai_compatible`、`EMBEDDING_API_BASE`、`EMBEDDING_MODEL`、`EMBEDDING_API_KEY`；
+2. 确认模型输出维度等于 `EMBEDDING_DIM`（当前数据库固定为 256；若模型维度不同，需要新增迁移修改 `job_embeddings.embedding` 的维度）；
+3. 重启后端，用管理员账号调用“后台管理 → 重建职位向量索引”（或接口 `POST /api/admin/reindex`）；
+4. 重新在“语义推荐”页测试效果。
+
+**安全提醒**：`.env` 里的数据库密码、JWT 密钥、Embedding API Key 不要提交到 Git；仓库已通过 `.gitignore` 忽略 `.env`。
+
+---
 
 ## 常见问题
 
-**Q1：执行 `goose` 命令报错或进入 AI 对话？**
+**Q1：我是非技术成员，怎么最快看到系统？**
+确认数据库已启动（`./scripts/db-start.sh`），在 `server` 目录运行 `./bin/server.exe`，浏览器打开 `http://localhost:18080/`，用上面的演示账号登录即可。不用安装 Node.js，也不用启动前端开发服务器。
 
-本机 `~/.local/bin/goose` 是另一个同名 CLI；数据库迁移工具是 `goose-db`（v3.29.0）。请使用 `./scripts/migrate.sh` 或 `goose-db -dir migrations postgres "$DATABASE_URL" up`。
+**Q2：打开页面后提示网络错误或数据加载失败？**
+按顺序检查：① 数据库是否已启动（`./scripts/db-start.sh`）；② 后端是否在运行（访问 `http://localhost:18080/healthz` 应返回 `db: up`）；③ 如果用的是 5173 开发地址，确认后端在 18080 且 `web/vite.config.ts` 代理地址没被改过。
 
-**Q2：启动或迁移时报 `type "vector" does not exist`？**
+**Q3：重启电脑后所有接口都连不上数据库？**
+本机 PostgreSQL 是便携版，没有注册为 Windows 服务。每次重启电脑后请在项目根目录执行 `./scripts/db-start.sh`。
 
-确认连接的是已安装 pgvector 的 PostgreSQL 16 实例（本机为 `localhost:5432/jobmatc`），并已执行迁移中的 `CREATE EXTENSION IF NOT EXISTS vector;`。可用 `psql -h localhost -U postgres -d jobmatc -c "SELECT extversion FROM pg_extension WHERE extname='vector';"` 验证（应返回 `0.8.0`）。
+**Q4：输入 `goose` 后进入了 AI 对话，或者提示命令不认识？**
+本机 `goose` 是另一个同名 AI 工具，数据库迁移请用 `goose-db`，或者直接运行 `./scripts/migrate.sh`。
 
-**Q3：Docker Desktop 启动失败 / 无法使用 Docker Compose？**
+**Q5：`npm install` 报 `ECONNREFUSED 127.0.0.1:7897` / 10061？**
+本机 npm 配置了失效代理。安装时显式指定可用代理和镜像源：
+`npm install --proxy "$HTTP_PROXY" --https-proxy "$HTTP_PROXY" --registry https://registry.npmmirror.com`
 
-当前机器 WSL 被安全策略禁止、Docker 守护进程无法启动，因此改用 `C:\Users\李响\.local\pg16` 下的便携 PostgreSQL 16 + 本地编译的 pgvector。`Dockerfile` 与 `docker-compose.yml` 已提供但未在本机验证；在支持 Docker 的机器上可直接 `docker compose up --build`。
+**Q6：为什么推荐结果看起来只是匹配了相同词语，没有“语义”效果？**
+默认 `EMBEDDING_PROVIDER=hash` 是离线占位方案（把文字做哈希得到向量），只用于保证不联网也能跑通流程和演示，不代表真实语义模型。配置真实的 `openai_compatible` Embedding 服务并重建索引后，才会有真正的语义召回效果。
 
-**Q4：`npm install` 报代理连接被拒绝（10061）？**
+**Q7：企业发布了新职位，但语义推荐里搜不到？**
+正常情况下发布职位时会同步生成向量。如果当时 Embedding 服务不可用，请查看后端日志，并用管理员账号在“后台管理”点击“重建职位向量索引”。另外，更换 `EMBEDDING_MODEL` 后也需要重建索引。
 
-本机 npm 用户配置了失效代理 `http://127.0.0.1:7897`。安装时显式传入可用代理与镜像源即可：
-`npm install --proxy "$HTTP_PROXY" --https-proxy "$HTTP_PROXY" --registry https://registry.npmmirror.com`。
+**Q8：改了前端代码，刷新 18080 页面却没有变化？**
+18080 提供的是内嵌到后端程序里的前端构建产物。开发调试请用 `http://localhost:5173`（自动热更新）；如果要更新 18080 页面，执行 `./scripts/build-web.sh` 后重新 `go build` 并重启后端。
 
-**Q5：后端启动失败，提示端口被占用？**
+**Q9：Docker Desktop 启动失败，`docker compose` 不能用？**
+当前机器 WSL 被安全策略禁用，Docker 守护进程无法启动，所以项目改用本机便携版 PostgreSQL 16 + pgvector 方案。`Dockerfile` 和 `docker-compose.yml` 已为其他机器准备好，在支持 Docker 的环境中可以尝试 `docker compose up --build`（本机未验证）。
 
-本机 8080/8081 被 `llama` 进程占用，项目默认使用 18080。如需修改端口，同时调整 `.env` 的 `SERVER_PORT` 与 `web/vite.config.ts` 的代理目标。
+**Q10：上传简历附件失败？**
+仅支持 `.txt`、`.md`、`.pdf`，大小不超过 5MB，文本文件需为 UTF-8 编码；扫描版/加密 PDF 提取不到文字会提示失败，可以改为直接粘贴简历文本。
 
-**Q6：推荐结果语义效果不明显，只命中部分关键词？**
+**Q11：端口被占用启动失败？**
+本机 8080/8081 被 `llama` 程序占用，项目默认使用 18080；若仍冲突，修改 `.env` 的 `SERVER_PORT`，并同步修改 `web/vite.config.ts` 中的代理目标。
 
-默认 `EMBEDDING_PROVIDER=hash` 是本地哈希向量占位，只能做字面/字片重叠匹配，不是真正语义模型。请配置 `EMBEDDING_PROVIDER=openai_compatible`、`EMBEDDING_API_BASE`、`EMBEDDING_MODEL`、`EMBEDDING_API_KEY`，并确保返回维度等于 `EMBEDDING_DIM`（默认 256；若模型维度不同需同步修改迁移中的 `vector(256)` 并重建索引）。
+**Q12：忘记演示账号或演示数据被改乱了怎么办？**
+演示账号密码统一为 `demo1234`。如需重置演示数据，可清空 `jobmatc` 数据库后重新执行迁移并启动（`SEED_DEMO=true` 会重新写入初始数据）；测试请使用 `jobmatc_test` 库，不要污染演示库。
 
-**Q7：新发布的职位在推荐里搜不到？**
+**已知限制（简要）**
 
-发布职位时会同步生成向量；若 Embedding 调用失败，查看后端日志并调用管理员接口 `POST /api/admin/reindex` 重建。另外推荐查询只匹配当前 `EMBEDDING_MODEL` 对应的 `model_version`，更换模型后需重新索引。
-
-**Q8：修改前端后访问 18080 页面没变化？**
-
-18080 提供的是内嵌到二进制的 `web/dist`。需重新执行 `./scripts/build-web.sh` 并重新 `go build` 后端；开发调试请使用 `http://localhost:5173`（Vite 热更新）。
-
-**Q9：重启电脑后接口连不上数据库？**
-
-便携版 PostgreSQL 未注册为系统服务，需重新执行 `./scripts/db-start.sh` 启动（监听 `localhost:5432`）。
-
-## 已知限制
-
-- **Embedding 效果**：默认 `hash` 提供方是确定性哈希向量占位，仅保证离线可运行与流程验证；真实语义召回效果依赖所配置的 Embedding 模型，尚未进行 Recall@K / MRR 等评测。数据库向量列固定为 `vector(256)`，更换为其他维度模型需要修改迁移并重建索引。
-- **业务细节**：企业侧“发送招聘意向”未单独提供入口（企业可浏览、收藏人才并查看收到的求职意向）；“个人应聘信息统计 / 单位招聘信息统计”以个人中心与后台统计卡片形式简化实现；未实现短信/邮箱验证码、找回密码与分页组件。
-- **数据库部署方式**：当前 PostgreSQL 16.4 为 EDB 便携版（`C:\Users\李响\.local\pg16`），未注册为 Windows 服务，需脚本启动；pgvector 0.8.0 由源码经 MSYS2 gcc 编译（含 `pg_strtof` / `pg_popcount64` 适配并关闭运行时伪重定位），属于本机在 Docker 不可用情况下的替代方案，未在其它机器验证；生产/协作环境建议改用 `pgvector/pgvector:pg16` 镜像。
-- **容器与 CI**：`Dockerfile`、`docker-compose.yml` 与 `.github/workflows/ci.yml` 已编写，但本机 Docker/WSL 受限、且未在 GitHub 上实际运行，尚未经过真实流水线验证。
-- **前端工程**：未引入 ECharts、富文本编辑器与 Zustand（分别使用 AntD Statistic、纯文本、React Context 替代）；前端测试仅覆盖工具函数，未做组件级/E2E 测试；未实现前端路由守卫，未登录访问受限页面由页面内提示与接口 401 处理。
-- **安全与认证**：令牌存储在 `localStorage`，开发环境使用默认 JWT 密钥与数据库 trust 认证，仅适用于本机演示；限流为单进程内存实现，多实例部署需换用共享存储；生产需更换密钥、启用 HTTPS 与更严格的认证/鉴权策略。
-- **性能与规模**：未进行并发与性能测试；当前示例数据量很小，HNSW 索引已创建但大规模检索效果未验证；简历附件解析支持 `.txt`、`.md`、`.pdf`（扫描件/加密 PDF 无法提取文字）。
+- 默认 Embedding 为离线占位，真实语义推荐效果需接入真实模型后评测；数据库向量维度当前固定为 256。
+- 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
+- Docker、GitHub Actions CI 文件已提供但未在本机实际运行验证。
+- 企业侧“发送招聘意向”入口、ECharts 图表、富文本编辑器、前端组件级/E2E 测试尚未实现；详细状态见仓库提交记录与 `分工详细.md`。
