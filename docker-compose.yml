@@ -1,0 +1,37 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: jobmatc
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d jobmatc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      SERVER_PORT: "18080"
+      DATABASE_URL: postgres://postgres:postgres@db:5432/jobmatc?sslmode=disable
+      JWT_SECRET: change-me-in-production
+      JWT_EXPIRE_HOURS: "24"
+      EMBEDDING_PROVIDER: hash
+      EMBEDDING_MODEL: hash-v1
+      EMBEDDING_DIM: "256"
+      CORS_ALLOW_ORIGINS: http://localhost:18080
+      SEED_DEMO: "true"
+    ports:
+      - "18080:18080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

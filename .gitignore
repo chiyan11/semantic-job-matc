@@ -1,0 +1,20 @@
+# dependencies / build output
+node_modules/
+web/dist/
+web/coverage/
+server/bin/
+server/tmp/
+*.exe
+*.dll
+*.log
+
+# local env & secrets
+.env
+.env.local
+.env.*.local
+
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

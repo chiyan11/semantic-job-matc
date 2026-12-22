@@ -1,0 +1,767 @@
+basePath: /
+definitions:
+  api.apiResponse:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+    type: object
+  api.createIntentRequest:
+    properties:
+      message:
+        maxLength: 500
+        type: string
+    type: object
+  api.createJobRequest:
+    properties:
+      city:
+        maxLength: 50
+        type: string
+      company:
+        maxLength: 100
+        minLength: 2
+        type: string
+      description:
+        maxLength: 5000
+        minLength: 10
+        type: string
+      title:
+        maxLength: 100
+        minLength: 2
+        type: string
+    required:
+    - company
+    - description
+    - title
+    type: object
+  api.disableUserRequest:
+    properties:
+      disabled:
+        type: boolean
+    type: object
+  api.favoriteRequest:
+    properties:
+      targetId:
+        minimum: 1
+        type: integer
+      targetType:
+        enum:
+        - job
+        - talent
+        type: string
+    required:
+    - targetId
+    - targetType
+    type: object
+  api.jobFairRequest:
+    properties:
+      city:
+        maxLength: 50
+        type: string
+      description:
+        maxLength: 2000
+        type: string
+      eventDate:
+        type: string
+      title:
+        maxLength: 120
+        minLength: 2
+        type: string
+      venue:
+        maxLength: 120
+        type: string
+    required:
+    - eventDate
+    - title
+    type: object
+  api.loginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  api.newsRequest:
+    properties:
+      category:
+        enum:
+        - 职场资讯
+        - 热点资讯
+        type: string
+      content:
+        maxLength: 10000
+        minLength: 10
+        type: string
+      title:
+        maxLength: 120
+        minLength: 2
+        type: string
+    required:
+    - category
+    - content
+    - title
+    type: object
+  api.partTimeRequest:
+    properties:
+      city:
+        maxLength: 50
+        type: string
+      company:
+        maxLength: 100
+        type: string
+      description:
+        maxLength: 2000
+        minLength: 5
+        type: string
+      salary:
+        maxLength: 50
+        type: string
+      title:
+        maxLength: 120
+        minLength: 2
+        type: string
+    required:
+    - description
+    - title
+    type: object
+  api.recommendRequest:
+    properties:
+      resumeText:
+        maxLength: 5000
+        minLength: 2
+        type: string
+      topK:
+        type: integer
+    required:
+    - resumeText
+    type: object
+  api.registerRequest:
+    properties:
+      email:
+        type: string
+      name:
+        maxLength: 50
+        minLength: 1
+        type: string
+      password:
+        maxLength: 72
+        minLength: 6
+        type: string
+      role:
+        enum:
+        - seeker
+        - employer
+        type: string
+    required:
+    - email
+    - name
+    - password
+    - role
+    type: object
+  api.updateProfileRequest:
+    properties:
+      bio:
+        maxLength: 2000
+        type: string
+      name:
+        maxLength: 50
+        minLength: 1
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+      resumeText:
+        maxLength: 20000
+        type: string
+    required:
+    - name
+    type: object
+info:
+  contact: {}
+  description: 在线求职招聘系统 + 实时语义职位推荐（人工智能功能 6）
+  title: semantic-job-matc API
+  version: 0.2.0
+paths:
+  /api/admin/audit-logs:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 审计日志（管理员）
+      tags:
+      - 管理后台
+  /api/admin/reindex:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 重建全部职位向量索引（管理员）
+      tags:
+      - 管理后台
+  /api/admin/stats:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 平台统计（管理员）
+      tags:
+      - 管理后台
+  /api/admin/users:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 用户列表（管理员）
+      tags:
+      - 管理后台
+  /api/admin/users/{id}/disabled:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 用户 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 状态
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.disableUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 启用 / 停用用户（管理员）
+      tags:
+      - 管理后台
+  /api/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 登录信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      summary: 登录
+      tags:
+      - 认证
+  /api/auth/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 获取当前用户资料
+      tags:
+      - 认证
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 资料
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.updateProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 更新个人 / 企业资料
+      tags:
+      - 认证
+  /api/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 注册信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      summary: 注册求职者或企业账号
+      tags:
+      - 认证
+  /api/auth/resume/upload:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 简历文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 上传并解析简历附件（.txt/.md/.pdf，最大 5MB）
+      tags:
+      - 认证
+  /api/favorites:
+    get:
+      parameters:
+      - description: job / talent
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 我的收藏列表
+      tags:
+      - 收藏
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 收藏目标
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.favoriteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 添加收藏（职位 / 人才）
+      tags:
+      - 收藏
+  /api/favorites/{type}/{id}:
+    delete:
+      parameters:
+      - description: job / talent
+        in: path
+        name: type
+        required: true
+        type: string
+      - description: 目标 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 取消收藏
+      tags:
+      - 收藏
+  /api/intents:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 查看求职 / 招聘意向
+      tags:
+      - 求职意向
+  /api/job-fairs:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      summary: 招聘会列表
+      tags:
+      - 招聘会
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 招聘会信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.jobFairRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 发布招聘会（管理员）
+      tags:
+      - 招聘会
+  /api/job-fairs/{id}:
+    delete:
+      parameters:
+      - description: 招聘会 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 删除招聘会（管理员）
+      tags:
+      - 招聘会
+  /api/jobs:
+    get:
+      parameters:
+      - description: 关键词
+        in: query
+        name: q
+        type: string
+      - description: 返回条数
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      summary: 职位列表 / 关键词查询
+      tags:
+      - 职位
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 职位信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.createJobRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 发布职位（企业/管理员）
+      tags:
+      - 职位
+  /api/jobs/{id}/intents:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 职位 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 附言
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.createIntentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 发送求职意向（求职者）
+      tags:
+      - 求职意向
+  /api/news:
+    get:
+      parameters:
+      - description: 职场资讯 / 热点资讯
+        in: query
+        name: category
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      summary: 就业指南资讯列表
+      tags:
+      - 就业指南
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 资讯内容
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.newsRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 发布资讯（管理员）
+      tags:
+      - 就业指南
+  /api/news/{id}:
+    delete:
+      parameters:
+      - description: 资讯 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 删除资讯（管理员）
+      tags:
+      - 就业指南
+  /api/part-time-jobs:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      summary: 兼职信息列表
+      tags:
+      - 兼职信息
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 兼职信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.partTimeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 发布兼职信息（管理员）
+      tags:
+      - 兼职信息
+  /api/part-time-jobs/{id}:
+    delete:
+      parameters:
+      - description: 兼职 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 删除兼职信息（管理员）
+      tags:
+      - 兼职信息
+  /api/recommend:
+    post:
+      consumes:
+      - application/json
+      description: 将简历文本向量化，并通过 pgvector 余弦距离召回 Top-K 职位
+      parameters:
+      - description: 简历文本与返回条数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.recommendRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 实时语义职位推荐（功能 6）
+      tags:
+      - 语义推荐
+  /api/stats/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 我的统计信息
+      tags:
+      - 统计
+  /api/talents:
+    get:
+      parameters:
+      - description: 关键词
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.apiResponse'
+      security:
+      - BearerAuth: []
+      summary: 人才查询（企业/管理员）
+      tags:
+      - 人才
+  /healthz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 健康检查
+      tags:
+      - 系统
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
