@@ -23,21 +23,26 @@ type Embedder interface {
 	Dim() int
 }
 
-// New creates an embedder by provider name.
-// Supported providers:
-//   - "hash": deterministic local character/word hashing embedder for offline development and tests.
-//   - "openai_compatible": calls POST {apiBase}/embeddings with an OpenAI-compatible payload.
-func New(provider, model, apiBase, apiKey string, dim int) (Embedder, error) {
-	if dim <= 0 {
-		return nil, errors.New("embedding dim must be positive")
-	}
-	switch strings.ToLower(strings.TrimSpace(provider)) {
-	case "", "hash":
+// ProviderFactory builds an Embedder for a named provider.
+type ProviderFactory func(model, apiBase, apiKey string, dim int) (Embedder, error)
+
+var providers = map[string]ProviderFactory{}
+
+// RegisterProvider registers an embedding provider factory. New providers (e.g. a
+// local ONNX runtime or another vendor API) can be added from an init() function
+// without modifying the switch in New.
+func RegisterProvider(name string, factory ProviderFactory) {
+	providers[strings.ToLower(strings.TrimSpace(name))] = factory
+}
+
+func init() {
+	RegisterProvider("hash", func(model, _, _ string, dim int) (Embedder, error) {
 		if strings.TrimSpace(model) == "" {
 			model = "hash-v1"
 		}
 		return &HashEmbedder{dim: dim, model: model}, nil
-	case "openai_compatible", "openai":
+	})
+	openAIFactory := func(model, apiBase, apiKey string, dim int) (Embedder, error) {
 		if apiBase == "" {
 			return nil, errors.New("EMBEDDING_API_BASE is required for openai_compatible provider")
 		}
@@ -51,9 +56,28 @@ func New(provider, model, apiBase, apiKey string, dim int) (Embedder, error) {
 			apiKey:  apiKey,
 			client:  &http.Client{Timeout: 30 * time.Second},
 		}, nil
-	default:
+	}
+	RegisterProvider("openai_compatible", openAIFactory)
+	RegisterProvider("openai", openAIFactory)
+}
+
+// New creates an embedder by registered provider name.
+// Built-in providers:
+//   - "hash": deterministic local character/word hashing embedder for offline development and tests.
+//   - "openai_compatible" / "openai": calls POST {apiBase}/embeddings with an OpenAI-compatible payload.
+func New(provider, model, apiBase, apiKey string, dim int) (Embedder, error) {
+	if dim <= 0 {
+		return nil, errors.New("embedding dim must be positive")
+	}
+	name := strings.ToLower(strings.TrimSpace(provider))
+	if name == "" {
+		name = "hash"
+	}
+	factory, ok := providers[name]
+	if !ok {
 		return nil, fmt.Errorf("unsupported embedding provider %q", provider)
 	}
+	return factory(model, apiBase, apiKey, dim)
 }
 
 // HashEmbedder is a deterministic, dependency-free embedder.

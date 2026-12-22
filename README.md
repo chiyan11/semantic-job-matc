@@ -64,12 +64,12 @@ PostgreSQL 16.4 + pgvector 0.8.0（业务数据 + 职位向量，localhost:5432/
 | 配置管理 | `godotenv` + `os.Getenv` + `.env.example` | 注入数据库、JWT、Embedding 等配置并防泄漏 | 必须 | 已落地 |
 | 数据库迁移 | `goose-db`（v3.29.0）+ SQL 迁移文件 | 启用 `vector` 扩展、建表、建 HNSW 索引、扩展业务表 | 必须 | 已落地（`00001_init.sql`、`00002_features.sql`） |
 | | 种子数据 | 演示数据一键初始化 | 推荐 | 已落地（启动时 `SEED_DEMO=true` 自动写入） |
-| API 文档 | `swaggo/swag` + `gin-swagger` | 接口文档与答辩展示 | 推荐 | 已落地（`/swagger/index.html`，24 个路径） |
+| API 文档 | `swaggo/swag` + `gin-swagger` | 接口文档与答辩展示 | 推荐 | 已落地（`/swagger/index.html`，25 个路径） |
 | 日志与监控 | `log/slog` + 请求 ID、访问日志、panic 恢复 | 排障与请求追踪 | 必须 | 已落地 |
 | | `/healthz` 健康检查 + 审计日志 | 部署探活、后台操作留痕 | 推荐 | 已落地（`audit_logs` 表 + 管理端查询） |
 | 错误处理 | 统一响应 `{code,message,data}` + 全局恢复 + `validator/v10` 中文消息 | 统一返回、不泄漏堆栈和 SQL | 必须 | 已落地 |
 | | Axios 拦截器 + TanStack Query 错误态 + React Error Boundary | 统一错误提示与兜底 | 必须 | 已落地 |
-| 测试 | Go `testing` + `httptest` + 接口集成测试 | 核心逻辑与主流程回归 | 必须 | 已落地（`embed`、`resume` 单测 + `api` 集成测试） |
+| 测试 | Go `testing` + `httptest` + 接口集成测试 | 核心逻辑与主流程回归 | 必须 | 已落地（`embed`、`resume` 单测 + `app` 集成测试） |
 | | 前端 `Vitest` + React Testing Library | 工具函数/组件测试 | 推荐 | 已落地（Vitest 工具函数测试） |
 | 部署与运维 | 多阶段 `Dockerfile` + `docker-compose.yml` | 容器化部署 | 推荐 | 已提供文件，因本机 Docker/WSL 受限未实际运行验证 |
 | | 前端产物 `go:embed` 进二进制 | 单进程部署 | 必须 | 已落地（`/` 直接访问完整前端） |
@@ -126,9 +126,100 @@ PostgreSQL 16.4 + pgvector 0.8.0（业务数据 + 职位向量，localhost:5432/
 
 Go + Gin + `pgx/v5` + `pgvector-go` + PostgreSQL 16.4 + pgvector 0.8.0 + Embedding 接口 + JWT/bcrypt/RBAC + 环境变量配置 + goose-db 迁移 + 统一响应/错误处理 + Axios + Ant Design + React Router + TanStack Query + `go:embed` 单二进制。真实语义推荐只需在 `.env` 配置可用的 Embedding API 并重建索引。
 
+## 目录结构与扩展点
+
+### 后端分层（`server/`）
+
+```
+server/
+├── cmd/server/main.go              # 极薄入口：加载配置 → app.New → 种子数据 → 启动 HTTP + 优雅停机
+├── internal/
+│   ├── app/                        # 应用装配层
+│   │   ├── app.go                  #   依赖组装：store → embedder → services → middleware → router
+│   │   ├── modules.go              #   RouteModule 接口与 buildModules() 模块注册表（后端扩展点）
+│   │   ├── seed.go                 #   演示数据种子与向量补齐
+│   │   └── app_test.go             #   接口集成测试（TEST_DATABASE_URL）
+│   ├── config/config.go            # 环境变量配置
+│   ├── model/model.go              # 领域模型（User / Job / Intent / News / Stats ...）
+│   ├── repository/                 # 数据访问抽象层
+│   │   ├── repository.go           #   仓储接口 + ErrNotFound / ErrConflict + Repositories 聚合
+│   │   └── postgres/               #   pgx + pgvector 实现（store.go / jobs.go / content.go）
+│   ├── service/                    # 业务服务层（依赖仓储接口，不依赖 gin/pgx）
+│   │   ├── services.go             #   Services 聚合
+│   │   ├── auth.go / job.go / intent.go / content.go / favorite.go / admin.go
+│   │   └── errors.go               #   service 哨兵错误与 ValidationError
+│   ├── handler/                    # HTTP 处理层（每个模块实现 Name + RegisterRoutes）
+│   │   ├── common.go               #   统一响应 Envelope、错误映射、审计辅助
+│   │   ├── auth.go / jobs.go / intents.go / content.go / favorites.go / admin.go / health.go
+│   ├── middleware/middleware.go    # 安全响应头、访问日志、CORS、JWT 鉴权、角色校验、限流
+│   ├── security/token.go           # JWT TokenManager（签发/解析）
+│   ├── embed/embed.go              # Embedding 接口 + 提供方注册表（ProviderFactory）
+│   ├── resume/resume.go            # 简历附件解析（txt/md/pdf）
+│   └── webui/embed.go              # go:embed 前端产物 + SPA 回退
+├── migrations/                     # goose SQL 迁移（00001_init.sql、00002_features.sql）
+├── docs/                           # swag 生成的 Swagger 文档
+└── .air.toml                       # 热重载配置
+```
+
+### 前端分层（`web/src/`）
+
+```
+web/src/
+├── main.tsx                        # 入口：ConfigProvider / QueryClient / Router / AuthProvider / ErrorBoundary
+├── app/
+│   ├── App.tsx                     # 布局、菜单与路由渲染（菜单由路由元数据自动生成）
+│   └── routes.tsx                  # appRoutes 路由注册表（前端扩展点）
+├── shared/
+│   ├── api/http.ts                 # Axios 实例、拦截器、token/user 存储、ApiEnvelope
+│   ├── api/types.ts                # 领域类型与 roleLabel
+│   ├── auth/AuthContext.tsx        # 登录态 Context
+│   ├── components/ErrorBoundary.tsx
+│   └── utils.ts / utils.test.ts
+├── features/                       # 按业务功能划分，每个功能自带 api.ts + 页面
+│   ├── auth/ (api.ts, LoginPage.tsx)
+│   ├── jobs/ (api.ts, JobsPage.tsx)
+│   ├── recommend/ (api.ts, RecommendPage.tsx)
+│   ├── intents/ (api.ts, IntentsPage.tsx)
+│   ├── favorites/ (api.ts)
+│   ├── profile/ (api.ts, ProfilePage.tsx)
+│   ├── news/ (api.ts, NewsPage.tsx)
+│   ├── job-fairs/ (api.ts, JobFairsPage.tsx)
+│   ├── talents/ (api.ts, TalentsPage.tsx)
+│   └── admin/ (api.ts, AdminPage.tsx)
+└── test/setup.ts
+```
+
+### 扩展点指南
+
+**新增后端业务模块（以“兼职信息”类模块为例）**
+
+1. 数据库：在 `server/migrations/` 新增迁移文件（只增不改），执行 `./scripts/migrate.sh`。
+2. 模型与仓储：在 `internal/model` 增加实体；在 `internal/repository/repository.go` 增加接口方法，并在 `internal/repository/postgres/` 实现（用 `mapErr` 映射 `ErrNotFound` / `ErrConflict`）。
+3. 服务：在 `internal/service/` 新增服务并挂到 `Services` 聚合（`services.go`）。
+4. 处理器：在 `internal/handler/` 新建文件，定义 `XxxHandler`，实现 `Name() string` 与 `RegisterRoutes(api *gin.RouterGroup, mw *middleware.Manager)`，并补充 Swagger 注释。
+5. 注册：在 `internal/app/modules.go` 的 `buildModules` 列表追加该 handler；在 `internal/app/seed.go` 按需补充种子数据。
+6. 文档与测试：执行 `cd server && swag init -g cmd/server/main.go -o docs --parseInternal` 更新 Swagger，并在 `internal/app/app_test.go` 增加接口测试。
+
+**新增 Embedding 提供方**
+
+实现 `embed.Embedder` 接口（`Embed` / `ModelVersion` / `Dim`），在 `init()` 中调用 `embed.RegisterProvider("my-provider", factory)`，然后在 `.env` 设置 `EMBEDDING_PROVIDER=my-provider`。无需修改 `New()` 或任何业务代码。
+
+**新增前端页面**
+
+1. 在 `web/src/features/<name>/` 新建 `api.ts`（复用 `shared/api/http.ts` 的 `http` / `unwrap`）和页面组件。
+2. 在 `web/src/app/routes.tsx` 的 `appRoutes` 追加一条路由（`path`、`label`、`element`，可选 `roles` / `auth` / `showInMenu`）。
+3. 菜单与路由会自动生成；管理员/企业专属入口由 `roles` 控制。若新增公共类型，放到 `web/src/shared/api/types.ts`。
+
+**替换基础设施**
+
+- 仓储：service 只依赖 `repository` 接口，可在不改业务逻辑的前提下替换为其他数据库/缓存实现。
+- 审计：`service.AuditService.Record` 是统一埋点入口，可改为异步队列或外部日志系统。
+- 认证：令牌逻辑集中在 `internal/security/token.go` 与 `middleware.AuthRequired`，可平滑切换 Cookie 方案。
+- 前端请求：`shared/api/http.ts` 统一处理 baseURL、token 注入与 401；接口按功能拆分到各 `features/*/api.ts`。
+
 ## 功能与页面
 
-前端页面（`web/src/pages.tsx`、`web/src/features.tsx`）：
+前端页面（按功能分布在 `web/src/features/*/`，路由注册表见 `web/src/app/routes.tsx`）：
 
 | 路由 | 页面 | 说明 |
 | --- | --- | --- |

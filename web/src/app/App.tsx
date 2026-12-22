@@ -1,0 +1,76 @@
+import { Button, Layout, Menu, Space, Tag, Typography } from 'antd'
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { appRoutes, visibleMenuRoutes } from './routes'
+import { roleLabel } from '../shared/api/types'
+import { useAuth } from '../shared/auth/AuthContext'
+
+const { Header, Content, Footer } = Layout
+const { Text } = Typography
+
+export default function App() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { user, signOut } = useAuth()
+
+  const menuItems = visibleMenuRoutes(user).map((route) => ({
+    key: route.path,
+    label: <Link to={route.path}>{route.label}</Link>,
+  }))
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16,
+          background: '#fff',
+          borderBottom: '1px solid #f0f0f0',
+          paddingInline: 20,
+        }}
+      >
+        <Text strong style={{ fontSize: 18, whiteSpace: 'nowrap' }}>
+          semantic-job-matc
+        </Text>
+        <Menu
+          mode="horizontal"
+          selectedKeys={[location.pathname]}
+          items={menuItems}
+          style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
+        />
+        <Space>
+          {user ? (
+            <>
+              <Tag color="blue">
+                {user.name}（{roleLabel[user.role]}）
+              </Tag>
+              <Button
+                size="small"
+                onClick={() => {
+                  signOut()
+                  navigate('/')
+                }}
+              >
+                退出登录
+              </Button>
+            </>
+          ) : (
+            <Button type="primary" size="small" onClick={() => navigate('/login')}>
+              登录 / 注册
+            </Button>
+          )}
+        </Space>
+      </Header>
+      <Content style={{ padding: 24, maxWidth: 1160, width: '100%', margin: '0 auto' }}>
+        <Routes>
+          {appRoutes.map((route) => (
+            <Route key={route.path} path={route.path} element={route.element} />
+          ))}
+        </Routes>
+      </Content>
+      <Footer style={{ textAlign: 'center' }}>
+        <Text type="secondary">软件设计与编程实践 · 在线求职招聘系统 · 实时语义职位推荐（功能 6）</Text>
+      </Footer>
+    </Layout>
+  )
+}

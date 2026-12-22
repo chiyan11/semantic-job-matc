@@ -1,0 +1,119 @@
+export type Role = 'seeker' | 'employer' | 'admin'
+
+export interface User {
+  id: number
+  email: string
+  name: string
+  role: Role
+  createdAt: string
+}
+
+export interface Profile extends User {
+  phone: string
+  bio: string
+  resumeText: string
+}
+
+export interface Job {
+  id: number
+  employerId: number
+  title: string
+  company: string
+  city: string
+  description: string
+  createdAt: string
+}
+
+export interface Recommendation extends Job {
+  score: number
+}
+
+export interface Intent {
+  id: number
+  jobId: number
+  jobTitle: string
+  company: string
+  seekerId: number
+  seekerName: string
+  message: string
+  status: string
+  createdAt: string
+}
+
+export interface NewsItem {
+  id: number
+  title: string
+  category: string
+  content: string
+  author: string
+  createdAt: string
+}
+
+export interface JobFair {
+  id: number
+  title: string
+  city: string
+  venue: string
+  eventDate: string
+  description: string
+  createdAt: string
+}
+
+export interface PartTimeJob {
+  id: number
+  title: string
+  company: string
+  city: string
+  salary: string
+  description: string
+  createdAt: string
+}
+
+export interface SeekerProfile {
+  id: number
+  email: string
+  name: string
+  phone: string
+  bio: string
+  resumeText: string
+  createdAt: string
+}
+
+export interface FavoriteJob extends Job {
+  favoritedAt: string
+}
+
+export interface AuditLog {
+  id: number
+  userName: string
+  action: string
+  detail: string
+  createdAt: string
+}
+
+export interface MyStats {
+  intentsSent?: number
+  favorites?: number
+  jobsPublished?: number
+  intentsReceived?: number
+  resumeChars?: number
+}
+
+export interface AdminStats {
+  users: number
+  seekers: number
+  employers: number
+  jobs: number
+  embeddings: number
+  intents: number
+  news: number
+  jobFairs: number
+  partTimeJobs: number
+  favorites: number
+}
+
+export const roleLabel: Record<Role, string> = {
+  seeker: '求职者',
+  employer: '招聘企业',
+  admin: '管理员',
+}

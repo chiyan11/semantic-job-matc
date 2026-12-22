@@ -33,7 +33,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -57,7 +57,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -81,7 +81,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -105,7 +105,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -142,7 +142,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.disableUserRequest"
+                            "$ref": "#/definitions/handler.disableUserRequest"
                         }
                     }
                 ],
@@ -150,7 +150,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -175,7 +175,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.loginRequest"
+                            "$ref": "#/definitions/handler.loginRequest"
                         }
                     }
                 ],
@@ -183,7 +183,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -207,7 +207,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -235,7 +235,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.updateProfileRequest"
+                            "$ref": "#/definitions/handler.updateProfileRequest"
                         }
                     }
                 ],
@@ -243,7 +243,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -268,7 +268,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.registerRequest"
+                            "$ref": "#/definitions/handler.registerRequest"
                         }
                     }
                 ],
@@ -276,7 +276,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -312,7 +312,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -344,7 +344,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -372,7 +372,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.favoriteRequest"
+                            "$ref": "#/definitions/handler.favoriteRequest"
                         }
                     }
                 ],
@@ -380,7 +380,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -420,7 +420,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -444,7 +444,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -463,7 +463,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -491,7 +491,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.jobFairRequest"
+                            "$ref": "#/definitions/handler.jobFairRequest"
                         }
                     }
                 ],
@@ -499,7 +499,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -532,7 +532,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -565,7 +565,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -593,7 +593,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.createJobRequest"
+                            "$ref": "#/definitions/handler.createJobRequest"
                         }
                     }
                 ],
@@ -601,7 +601,35 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/jobs/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "职位"
+                ],
+                "summary": "职位详情",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "职位 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -638,7 +666,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.createIntentRequest"
+                            "$ref": "#/definitions/handler.createIntentRequest"
                         }
                     }
                 ],
@@ -646,7 +674,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -673,7 +701,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -701,7 +729,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.newsRequest"
+                            "$ref": "#/definitions/handler.newsRequest"
                         }
                     }
                 ],
@@ -709,13 +737,39 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
             }
         },
         "/api/news/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "就业指南"
+                ],
+                "summary": "资讯详情",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "资讯 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.Envelope"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -742,7 +796,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -761,7 +815,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -789,7 +843,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.partTimeRequest"
+                            "$ref": "#/definitions/handler.partTimeRequest"
                         }
                     }
                 ],
@@ -797,7 +851,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -830,7 +884,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -861,7 +915,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/api.recommendRequest"
+                            "$ref": "#/definitions/handler.recommendRequest"
                         }
                     }
                 ],
@@ -869,7 +923,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -893,7 +947,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -925,7 +979,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.apiResponse"
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -944,8 +998,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": true
+                            "$ref": "#/definitions/handler.Envelope"
                         }
                     }
                 }
@@ -953,7 +1006,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "api.apiResponse": {
+        "handler.Envelope": {
             "type": "object",
             "properties": {
                 "code": {
@@ -965,7 +1018,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.createIntentRequest": {
+        "handler.createIntentRequest": {
             "type": "object",
             "properties": {
                 "message": {
@@ -974,7 +1027,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.createJobRequest": {
+        "handler.createJobRequest": {
             "type": "object",
             "required": [
                 "company",
@@ -1003,7 +1056,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.disableUserRequest": {
+        "handler.disableUserRequest": {
             "type": "object",
             "properties": {
                 "disabled": {
@@ -1011,7 +1064,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.favoriteRequest": {
+        "handler.favoriteRequest": {
             "type": "object",
             "required": [
                 "targetId",
@@ -1031,7 +1084,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.jobFairRequest": {
+        "handler.jobFairRequest": {
             "type": "object",
             "required": [
                 "eventDate",
@@ -1060,7 +1113,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.loginRequest": {
+        "handler.loginRequest": {
             "type": "object",
             "required": [
                 "email",
@@ -1075,7 +1128,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.newsRequest": {
+        "handler.newsRequest": {
             "type": "object",
             "required": [
                 "category",
@@ -1102,7 +1155,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.partTimeRequest": {
+        "handler.partTimeRequest": {
             "type": "object",
             "required": [
                 "description",
@@ -1133,7 +1186,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.recommendRequest": {
+        "handler.recommendRequest": {
             "type": "object",
             "required": [
                 "resumeText"
@@ -1149,7 +1202,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.registerRequest": {
+        "handler.registerRequest": {
             "type": "object",
             "required": [
                 "email",
@@ -1180,7 +1233,7 @@ const docTemplate = `{
                 }
             }
         },
-        "api.updateProfileRequest": {
+        "handler.updateProfileRequest": {
             "type": "object",
             "required": [
                 "name"
@@ -1217,7 +1270,7 @@ const docTemplate = `{
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "0.2.0",
+	Version:          "0.3.0",
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},
