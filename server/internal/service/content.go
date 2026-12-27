@@ -32,6 +32,11 @@ func (s *ContentService) CreateNews(ctx context.Context, title, category, conten
 	return s.content.CreateNews(ctx, title, category, content, authorID)
 }
 
+func (s *ContentService) UpdateNews(ctx context.Context, id int64, title, category, content string) (model.News, error) {
+	n, err := s.content.UpdateNews(ctx, id, title, category, content)
+	return n, mapRepoErr(err)
+}
+
 func (s *ContentService) DeleteNews(ctx context.Context, id int64) error {
 	return mapRepoErr(s.content.DeleteNews(ctx, id))
 }
@@ -44,6 +49,11 @@ func (s *ContentService) CreateJobFair(ctx context.Context, title, city, venue, 
 	return s.content.CreateJobFair(ctx, title, city, venue, eventDate, description)
 }
 
+func (s *ContentService) UpdateJobFair(ctx context.Context, id int64, title, city, venue, eventDate, description string) (model.JobFair, error) {
+	f, err := s.content.UpdateJobFair(ctx, id, title, city, venue, eventDate, description)
+	return f, mapRepoErr(err)
+}
+
 func (s *ContentService) DeleteJobFair(ctx context.Context, id int64) error {
 	return mapRepoErr(s.content.DeleteJobFair(ctx, id))
 }
@@ -54,6 +64,11 @@ func (s *ContentService) ListPartTimeJobs(ctx context.Context) ([]model.PartTime
 
 func (s *ContentService) CreatePartTimeJob(ctx context.Context, title, company, city, salary, description string) (model.PartTimeJob, error) {
 	return s.content.CreatePartTimeJob(ctx, title, company, city, salary, description)
+}
+
+func (s *ContentService) UpdatePartTimeJob(ctx context.Context, id int64, title, company, city, salary, description string) (model.PartTimeJob, error) {
+	p, err := s.content.UpdatePartTimeJob(ctx, id, title, company, city, salary, description)
+	return p, mapRepoErr(err)
 }
 
 func (s *ContentService) DeletePartTimeJob(ctx context.Context, id int64) error {

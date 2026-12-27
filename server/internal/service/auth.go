@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -22,6 +24,18 @@ func NewAuthService(users repository.UserRepository, tokens *security.TokenManag
 }
 
 func (s *AuthService) Register(ctx context.Context, email, password, name, role string) (model.User, string, error) {
+	if role != string(model.RoleSeeker) && role != string(model.RoleEmployer) {
+		return model.User{}, "", NewValidationError("只能注册求职者或企业账号")
+	}
+	email = strings.ToLower(strings.TrimSpace(email))
+	name = strings.TrimSpace(name)
+	if email == "" || name == "" || strings.ContainsRune(name, 0) {
+		return model.User{}, "", NewValidationError("请填写有效的邮箱和名称")
+	}
+	// Gin 的 min/max 按字符计数，bcrypt 的输入上限按 UTF-8 字节计数。
+	if strings.TrimSpace(password) == "" || utf8.RuneCountInString(password) < 6 || len(password) > 72 {
+		return model.User{}, "", NewValidationError("密码至少 6 个字符、最多 72 字节，不能全为空白")
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return model.User{}, "", err
@@ -41,7 +55,10 @@ func (s *AuthService) Register(ctx context.Context, email, password, name, role 
 }
 
 func (s *AuthService) Login(ctx context.Context, email, password string) (model.User, string, error) {
-	u, err := s.users.GetUserByEmail(ctx, email)
+	if len(password) > 72 {
+		return model.User{}, "", ErrInvalidCredentials
+	}
+	u, err := s.users.GetUserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			return model.User{}, "", ErrInvalidCredentials
@@ -51,8 +68,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (model.
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)); err != nil {
 		return model.User{}, "", ErrInvalidCredentials
 	}
-	disabled, err := s.users.IsUserDisabled(ctx, u.ID)
-	if err == nil && disabled {
+	if u.Disabled {
 		return model.User{}, "", ErrUserDisabled
 	}
 	token, err := s.tokens.Sign(u)
@@ -71,6 +87,10 @@ func (s *AuthService) GetProfile(ctx context.Context, id int64) (model.Profile, 
 }
 
 func (s *AuthService) UpdateProfile(ctx context.Context, id int64, name, phone, bio, resumeText string) (model.Profile, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || strings.ContainsRune(name+phone+bio+resumeText, 0) {
+		return model.Profile{}, NewValidationError("名称不能为空，资料不能包含空字符")
+	}
 	if _, err := s.users.UpdateUserProfile(ctx, id, name, phone, bio, resumeText); err != nil {
 		return model.Profile{}, mapRepoErr(err)
 	}
@@ -89,14 +109,14 @@ func (s *AuthService) UploadResume(ctx context.Context, userID int64, filename s
 	if err != nil {
 		return ResumeUploadResult{}, NewValidationError(err.Error())
 	}
-	p, err := s.users.GetProfile(ctx, userID)
-	if err != nil {
+	chars := utf8.RuneCountInString(text)
+	if chars > 20000 || strings.ContainsRune(text, 0) {
+		return ResumeUploadResult{}, NewValidationError("简历文本最多 20000 个字符，不能包含空字符")
+	}
+	if err := s.users.UpdateResume(ctx, userID, text); err != nil {
 		return ResumeUploadResult{}, mapRepoErr(err)
 	}
-	if _, err := s.users.UpdateUserProfile(ctx, userID, p.Name, p.Phone, p.Bio, text); err != nil {
-		return ResumeUploadResult{}, mapRepoErr(err)
-	}
-	return ResumeUploadResult{Filename: filename, ResumeText: text, Chars: len([]rune(text))}, nil
+	return ResumeUploadResult{Filename: filename, ResumeText: text, Chars: chars}, nil
 }
 
 // ValidateToken verifies a JWT and checks whether the account is still active.
@@ -105,9 +125,18 @@ func (s *AuthService) ValidateToken(ctx context.Context, tokenStr string) (*secu
 	if err != nil {
 		return nil, ErrInvalidToken
 	}
-	disabled, err := s.users.IsUserDisabled(ctx, claims.UserID)
-	if err == nil && disabled {
+	u, err := s.users.GetUserByID(ctx, claims.UserID)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, ErrInvalidToken
+	}
+	if err != nil {
+		return nil, err
+	}
+	if u.Disabled {
 		return nil, ErrUserDisabled
+	}
+	if u.Role != claims.Role || u.TokenVersion != claims.TokenVersion {
+		return nil, ErrInvalidToken
 	}
 	return claims, nil
 }

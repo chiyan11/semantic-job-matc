@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# Build the React frontend and copy the bundle into the Go embed directory.
+# Build directly into the Go embed directory, without merging stale assets.
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
-cd web
-npm run build
-mkdir -p ../server/internal/webui/dist
-rm -rf ../server/internal/webui/dist/*
-cp -r dist/. ../server/internal/webui/dist/
-echo "Frontend build copied to server/internal/webui/dist"
+cd "$(dirname "$0")/../web"
+npm run build -- --outDir ../server/internal/webui/dist --emptyOutDir
+test -s ../server/internal/webui/dist/index.html

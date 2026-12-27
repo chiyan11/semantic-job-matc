@@ -54,7 +54,7 @@ func (s *JobService) Create(ctx context.Context, employerID int64, title, compan
 		return model.Job{}, mapRepoErr(err)
 	}
 	if err := s.embedJob(ctx, j); err != nil {
-		slog.Error("embed new job failed", "job_id", j.ID, "error", err)
+		slog.Error("embed new job failed", "job_id", j.ID, "type", fmt.Sprintf("%T", err))
 	}
 	return j, nil
 }
@@ -75,8 +75,8 @@ func (s *JobService) Recommend(ctx context.Context, resumeText string, topK int)
 	}
 	vecs, err := s.emb.Embed(ctx, []string{strings.TrimSpace(resumeText)})
 	if err != nil {
-		slog.Error("embed resume failed", "error", err)
-		return RecommendResult{}, fmt.Errorf("%w: %v", ErrEmbeddingFailed, err)
+		slog.Error("embed resume failed", "type", fmt.Sprintf("%T", err))
+		return RecommendResult{}, ErrEmbeddingFailed
 	}
 	recs, err := s.jobs.RecommendJobs(ctx, vecs[0], s.emb.ModelVersion(), topK)
 	if err != nil {
@@ -104,7 +104,7 @@ func (s *JobService) Reindex(ctx context.Context) (ReindexResult, error) {
 	count := 0
 	for _, j := range jobs {
 		if err := s.embedJob(ctx, j); err != nil {
-			slog.Error("reindex job failed", "job_id", j.ID, "error", err)
+			slog.Error("reindex job failed", "job_id", j.ID, "type", fmt.Sprintf("%T", err))
 			continue
 		}
 		count++

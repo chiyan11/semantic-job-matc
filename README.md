@@ -6,7 +6,9 @@
 
 **一句话介绍**：这是一个浏览器直接使用的招聘网站，求职者可以维护简历、搜索职位并发送求职意向；企业可以发布职位、查看人才；管理员可以管理平台内容与用户。项目的核心亮点是“语义职位推荐”——不是只匹配关键词，而是理解“做过推荐系统”和“熟悉协同过滤、Embedding 召回”说的是同一类经历。
 
-**当前状态**：项目已经可以完整运行，所有页面、接口、数据库迁移、测试和文档都已就位。默认使用本地离线向量占位，不配置外部服务也能演示；配置真实 Embedding API 后可获得真正的语义推荐效果。
+**当前为本地联调候选版。** 已具备账号、职位、单向投递、资讯与后台管理接口。默认 `hash` 只能验证向量检索链路。第 6 项验收还需要真实模型和异词对照实验。企业邀约、意向状态处理、单位详情、职位维护及部分后台页面待完成。
+
+全组先读 [AGENTS.md](AGENTS.md) 与 [任务看板和答辩安排](docs/team.md)。后端交接见 [数据库、权限与接口示例](docs/platform.md)，运行 Windows 发布包见 [部署与验收](docs/release.md)。**旧库升级先执行 00003 迁移，旧令牌需要重新登录。**
 
 ---
 
@@ -20,7 +22,7 @@
 | 测试 / 产品 / 非技术成员 | 核心功能、启动及使用方法、常见问题 | 使用演示账号按流程体验即可，无需写代码 |
 | 需要了解四人分工与交接 | 另见根目录 `分工详细.md` | 角色定位、任务边界、协作流程与交接标准 |
 
-> 小贴士：文档中的命令均在本机 Git Bash（Windows）下验证过；涉及 `./scripts/xxx.sh` 的命令请在项目根目录执行。
+> 本文命令按独立终端编写，脚本从仓库根目录用 Git Bash 运行。PowerShell 打包命令为 `pwsh -File scripts/release.ps1`，本轮实测范围见看板。
 
 ---
 
@@ -67,7 +69,7 @@
 | 后台管理 | 平台统计卡片、用户列表与停用、审计日志、重建向量索引 | 管理员 | `/admin` |
 | 工程配套 | Swagger 接口文档、健康检查、限流、安全响应头、审计日志、单元/集成测试、Docker 与 CI 配置 | 开发/测试 | `/swagger/index.html`、`/healthz` |
 
-> 说明：企业侧“发送招聘意向”暂未单独提供入口，企业可浏览、收藏人才并查看收到的求职意向。
+> 企业邀请已建表，尚无发送和处理接口。管理员修改个人或单位资料、恢复账号、修改两类资讯及招聘会和兼职的接口可以从开发环境 Swagger 验证。页面中仍需 D 接入这些操作。
 
 ---
 
@@ -96,12 +98,12 @@ semantic-job-matc/
 │   │   ├── repository/        #   数据访问接口；postgres/ 为 PostgreSQL 实现
 │   │   ├── service/           #   业务逻辑（认证、职位与推荐、意向、内容、收藏、后台、审计）
 │   │   ├── handler/           #   HTTP 接口处理（按模块拆分，含 Swagger 注释）
-│   │   ├── middleware/        #   登录校验、角色校验、限流、安全头、访问日志、CORS
+│   │   ├── middleware/        #   登录与停用校验、角色、限流、安全头、访问日志、CORS
 │   │   ├── security/          #   JWT 令牌签发与解析
 │   │   ├── embed/             #   Embedding 提供方（hash / openai_compatible，可扩展）
 │   │   ├── resume/            #   简历附件解析（txt / md / pdf）
 │   │   └── webui/             #   内嵌前端产物（dist）与 SPA 回退
-│   ├── migrations/            #   数据库迁移 SQL（00001_init.sql、00002_features.sql）
+│   ├── migrations/            #   00001 核心表、00002 功能表、00003 平台权限及招聘状态
 │   ├── docs/                  #   自动生成的 Swagger 文档
 │   └── .air.toml              #   后端热重载配置（可选）
 └── web/                       # 前端（React 18 + Vite + Ant Design + TypeScript）
@@ -148,16 +150,16 @@ semantic-job-matc/
 
 | 依赖 | 版本 / 要求 | 用途 | 当前机器情况 |
 | --- | --- | --- | --- |
-| Go | 1.22 及以上 | 编译、运行后端 | 已安装 go1.27.5 |
-| Node.js + npm | Node 18 及以上 | 安装前端依赖、开发与构建 | 已安装 Node 22.23.4 / npm 10.9.9 |
+| Go | 按 server/go.mod 使用 1.27.5 | 编译、运行后端 | Windows 验证使用 go1.27.5 |
+| Node.js + npm | CI / Docker 使用 Node 22 | 安装前端依赖、开发与构建 | Windows 打包使用 Node 24.16.0 / npm 11.18.0 |
 | PostgreSQL 16 + pgvector | 16.x + pgvector 0.8.x | 存储业务数据与职位向量 | 已安装便携版，位于 `%USERPROFILE%\.local\pg16` |
 | 数据库迁移工具 | `goose-db`（v3.29.0） | 执行 `server/migrations` 下的 SQL | 已安装（`%USERPROFILE%\go\bin\goose-db.exe`） |
 | Git Bash 或终端 | — | 执行脚本与命令 | 已具备 |
 | Embedding 服务（可选） | OpenAI 兼容的 `/embeddings` 接口 | 真实语义向量 | 未配置，默认使用离线占位 `hash` |
-| Docker（可选） | Docker Desktop + Compose | 容器化运行数据库与应用 | 已安装但当前机器 WSL 受限，未使用 |
+| Docker（可选） | Docker Desktop + Compose | 容器化运行数据库与应用 | Compose 配置通过检查，本次未连接到 Docker 引擎 |
 | 开发辅助（可选） | `golangci-lint`、`air`、`swag`、`sqlc` | 代码检查、热重载、文档生成 | 已安装 |
 
-> **重要提示**：当前这台机器已经完成全部环境安装，可以直接跳到“启动及使用方法”。只有换到新机器或重装环境时，才需要按下面步骤从头安装。
+> 已有环境仍需检查迁移和配置。运行发布包不需要本地编译工具。
 
 ### 2. 安装步骤（从零开始）
 
@@ -168,36 +170,31 @@ git clone 【你的仓库地址】
 cd semantic-job-matc
 ```
 
-**第 2 步：准备并启动数据库**
+**第 2 步：准备配置文件**
+
+首次使用执行 `test -f .env || cp .env.example .env`，核对 DATABASE_URL。保留已有配置。使用 Compose 时先设置 POSTGRES_PASSWORD 和独立的 JWT_SECRET。
+
+**第 3 步：准备并启动数据库**
 
 - 本机（已配置好便携版 PostgreSQL 16 + pgvector）：
 
   ```bash
-  ./scripts/db-start.sh     # 启动数据库，监听 localhost:5432
-  ./scripts/db-stop.sh      # 需要时停止数据库
+  bash scripts/db-start.sh     # 启动数据库，监听 localhost:5432
   ```
 
 - 换到新机器时，可选任一方式：
-  - 使用 Docker（推荐有 Docker 的机器）：`docker compose up -d db`，镜像为 `pgvector/pgvector:pg16`，数据库名 `jobmatc`、用户 `postgres`、密码 `postgres`；
+  - 在 Docker 引擎可用的环境执行 `docker compose up -d db`，镜像为 `pgvector/pgvector:pg16`，数据库名 `jobmatc`、用户 `postgres`，密码取自 POSTGRES_PASSWORD。仅起数据库时本机迁移和应用也要配置匹配的凭据。
   - 或自行安装 PostgreSQL 16 并启用 pgvector 扩展，创建数据库 `jobmatc` 与测试库 `jobmatc_test`，把连接串写入 `.env` 的 `DATABASE_URL`。
 
-**第 3 步：执行数据库迁移**
+**第 4 步：执行数据库迁移**
 
 ```bash
-./scripts/migrate.sh
+bash scripts/migrate.sh
 ```
 
 迁移会自动创建 `vector` 扩展、用户表、职位表、职位向量表、求职意向表，以及资讯、招聘会、兼职、收藏、审计日志等表。
 
 > 注意：迁移工具是 `goose-db`，不是 `goose`（本机的 `goose` 是另一个同名 AI 工具，直接输入 `goose` 会进入对话界面）。
-
-**第 4 步：准备配置文件**
-
-```bash
-cp .env.example .env
-```
-
-本机已经存在 `.env`，默认值即可本地运行；如换机器，请按“配置说明”检查 `DATABASE_URL` 等配置。
 
 **第 5 步：安装后端依赖**
 
@@ -231,7 +228,7 @@ goose-db -dir server/migrations postgres "postgres://postgres@localhost:5432/job
 **第 8 步：构建前端并内嵌到后端（修改前端后需要）**
 
 ```bash
-./scripts/build-web.sh
+bash scripts/build-web.sh
 cd server
 go build -o bin/server.exe ./cmd/server
 ```
@@ -246,7 +243,7 @@ go build -o bin/server.exe ./cmd/server
 
 ```bash
 # 1. 确保数据库已启动（重启电脑后需要执行一次）
-./scripts/db-start.sh
+bash scripts/db-start.sh
 
 # 2. 启动后端（内置前端页面）
 cd server
@@ -262,7 +259,7 @@ cd server
 | http://localhost:18080/swagger/index.html | Swagger 接口文档（可在线调试接口） |
 | http://localhost:18080/healthz | 健康检查（返回 `db: up` 表示服务与数据库正常） |
 
-首次启动会自动写入演示数据：3 个演示账号、6 条示例职位、2 条资讯、2 场招聘会、2 条兼职信息。
+开发模式、SEED_DEMO=true 且数据库为空时，首次启动会创建 3 个演示账号、6 条示例职位、2 条资讯、2 场招聘会、2 条兼职信息。之后启动不会覆盖资料或重新插入已删除内容。
 
 ### 方式二：开发模式（前后端分离，改代码即时生效）
 
@@ -281,7 +278,7 @@ cd web && npm run dev
 
 开发模式访问 http://localhost:5173 ，Vite 会把 `/api` 和 `/healthz` 自动转发到 `http://localhost:18080`。
 
-> 8080、8081 端口在本机被其他程序占用，所以后端使用 **18080**；如需改端口，请同时修改 `.env` 的 `SERVER_PORT` 和 `web/vite.config.ts` 中的代理地址。
+> 后端默认使用 **18080**。如需改端口，请同时修改 `.env` 的 `SERVER_PORT` 和 `web/vite.config.ts` 中的代理地址。
 
 ### 演示账号
 
@@ -341,23 +338,26 @@ cd server && go build -o bin/server.exe ./cmd/server
 
 ## 配置说明
 
-后端配置全部来自项目根目录的 `.env` 文件（模板见 `.env.example`）。后端启动时会依次尝试读取当前目录、上级目录、上上级目录的 `.env`，所以从 `server/` 目录启动也能读到根目录的 `.env`。
+后端优先使用进程环境变量，按当前、上级、上两级目录顺序只加载第一份存在的 `.env`，模板见 `.env.example`。迁移脚本使用进程变量或仓库根目录的配置。
 
 | 配置项 | 默认值 | 作用 | 什么时候需要修改 |
 | --- | --- | --- | --- |
+| `APP_ENV` | `development` | 运行模式 | `production` 关闭 Swagger，要求禁用演示数据并设置至少 32 字节的随机 JWT 密钥 |
+| `SERVER_HOST` | `127.0.0.1` | 本机监听地址 | 容器内为 0.0.0.0，宿主机仅映射回环地址 |
 | `SERVER_PORT` | `18080` | 后端监听端口 | 端口冲突时修改，同时改前端代理地址 |
+| `POSTGRES_PASSWORD` | 空 | Compose 数据库口令 | Compose 启动之前设置，已有数据卷需使用原口令 |
 | `DATABASE_URL` | `postgres://postgres@localhost:5432/jobmatc?sslmode=disable` | PostgreSQL 连接串 | 数据库地址/账号/库名不同时修改 |
-| `JWT_SECRET` | `dev-secret-change-me`（本地 `.env` 为 `local-dev-secret-please-change`） | 登录令牌签名密钥 | 正式部署前必须改成随机长字符串 |
+| `JWT_SECRET` | 模板仅供本地开发 | 登录令牌签名密钥 | 不共享真实值，轮换后重新登录 |
 | `JWT_EXPIRE_HOURS` | `24` | 登录令牌有效小时数 | 需要调整登录时长时修改 |
 | `EMBEDDING_PROVIDER` | `hash` | 向量化方式：`hash` 为离线占位，`openai_compatible` 为真实模型服务 | 需要真实语义推荐时改为 `openai_compatible` |
 | `EMBEDDING_MODEL` | `hash-v1` | 模型名称，同时写入数据库 `model_version` 字段 | 切换模型时修改；修改后需重建索引 |
 | `EMBEDDING_DIM` | `256` | 向量维度，必须与数据库 `vector(256)` 一致 | 更换模型且维度不同时需同时修改数据库迁移 |
 | `EMBEDDING_API_BASE` | 空 | 真实 Embedding 服务的接口地址（如 `https://api.example.com/v1`） | 使用 `openai_compatible` 时必填 |
-| `EMBEDDING_API_KEY` | 空 | 真实 Embedding 服务的 API Key | 使用 `openai_compatible` 时必填，不要提交到仓库 |
+| `EMBEDDING_API_KEY` | 空 | 模型凭据 | 按服务要求设置，远程 API 使用 HTTPS，不要提交到仓库 |
 | `CORS_ALLOW_ORIGINS` | `http://localhost:5173` | 允许跨域访问的前端来源（逗号分隔） | 用 5173 开发时保持默认；通过 18080 访问一般无需跨域；部署到域名后改成实际域名 |
-| `SEED_DEMO` | `true` | 首次启动自动写入演示账号与示例数据 | 正式环境可设为 `false` |
+| `SEED_DEMO` | 本机开发默认 `true` | 仅空库播种 | 正式环境必须为 `false`，已有演示账号不会自动删除 |
 
-**前端配置**：`web/vite.config.ts` 中开发端口为 `5173`，代理 `/api`、`/healthz` 到 `http://localhost:18080`。前端生产构建产物位于 `web/dist`，需要执行 `./scripts/build-web.sh` 同步到 `server/internal/webui/dist` 后重新编译后端才会生效。
+**前端配置**在 `web/vite.config.ts`，开发端口为 `5173`，代理 `/api`、`/healthz` 到 `http://localhost:18080`。普通构建输出到 `web/dist`，运行 `bash scripts/build-web.sh` 直接重新生成 `server/internal/webui/dist`，重新编译后端并重启后生效。
 
 **切换到真实 Embedding 模型（可选）**：
 
@@ -398,20 +398,20 @@ cd server && go build -o bin/server.exe ./cmd/server
 18080 提供的是内嵌到后端程序里的前端构建产物。开发调试请用 `http://localhost:5173`（自动热更新）；如果要更新 18080 页面，执行 `./scripts/build-web.sh` 后重新 `go build` 并重启后端。
 
 **Q9：Docker Desktop 启动失败，`docker compose` 不能用？**
-当前机器 WSL 被安全策略禁用，Docker 守护进程无法启动，所以项目改用本机便携版 PostgreSQL 16 + pgvector 方案。`Dockerfile` 和 `docker-compose.yml` 已为其他机器准备好，在支持 Docker 的环境中可以尝试 `docker compose up --build`（本机未验证）。
+先执行 `docker version` 确认引擎可访问。本机本轮未连接到 Docker Desktop Linux 引擎，采用便携版 PostgreSQL 16 + pgvector 验证。容器启动步骤见 [发布说明](docs/release.md)。
 
 **Q10：上传简历附件失败？**
 仅支持 `.txt`、`.md`、`.pdf`，大小不超过 5MB，文本文件需为 UTF-8 编码；扫描版/加密 PDF 提取不到文字会提示失败，可以改为直接粘贴简历文本。
 
 **Q11：端口被占用启动失败？**
-本机 8080/8081 被 `llama` 程序占用，项目默认使用 18080；若仍冲突，修改 `.env` 的 `SERVER_PORT`，并同步修改 `web/vite.config.ts` 中的代理目标。
+检查 18080 是否已被其他程序监听。如有冲突，修改 `.env` 的 `SERVER_PORT`，并同步修改 `web/vite.config.ts` 中的代理目标。
 
 **Q12：忘记演示账号或演示数据被改乱了怎么办？**
-演示账号密码统一为 `demo1234`。如需重置演示数据，可清空 `jobmatc` 数据库后重新执行迁移并启动（`SEED_DEMO=true` 会重新写入初始数据）；测试请使用 `jobmatc_test` 库，不要污染演示库。
+请新建独立的空演示库，核对连接后迁移，再以开发模式和 SEED_DEMO=true 启动。不要清空已有数据。测试只使用 `jobmatc_test`。
 
 **已知限制（简要）**
 
 - 默认 Embedding 为离线占位，真实语义推荐效果需接入真实模型后评测；数据库向量维度当前固定为 256。
 - 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
 - Docker、GitHub Actions CI 文件已提供但未在本机实际运行验证。
-- 企业侧“发送招聘意向”入口、ECharts 图表、富文本编辑器、前端组件级/E2E 测试尚未实现；详细状态见仓库提交记录与 `分工详细.md`。
+- 企业邀约、双方处理意向、职位维护、单位详情和管理端编辑页面待完成。前端已有工具、路由和认证组件测试，完整浏览器回归由 D 组织。

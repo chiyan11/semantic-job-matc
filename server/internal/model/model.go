@@ -15,6 +15,8 @@ type User struct {
 	ID           int64     `json:"id"`
 	Email        string    `json:"email"`
 	PasswordHash string    `json:"-"`
+	Disabled     bool      `json:"disabled"`
+	TokenVersion int64     `json:"-"`
 	Name         string    `json:"name"`
 	Role         string    `json:"role"`
 	CreatedAt    time.Time `json:"createdAt"`
@@ -25,6 +27,13 @@ type Profile struct {
 	Phone      string `json:"phone"`
 	Bio        string `json:"bio"`
 	ResumeText string `json:"resumeText"`
+}
+
+// ManagedProfile excludes the resume from administrative profile access.
+type ManagedProfile struct {
+	User
+	Phone string `json:"phone"`
+	Bio   string `json:"bio"`
 }
 
 type SeekerProfile struct {
@@ -122,9 +131,9 @@ type Stats struct {
 }
 
 type MyStats struct {
-	IntentsSent     int `json:"intentsSent,omitempty"`
-	Favorites       int `json:"favorites,omitempty"`
-	JobsPublished   int `json:"jobsPublished,omitempty"`
-	IntentsReceived int `json:"intentsReceived,omitempty"`
-	ResumeChars     int `json:"resumeChars,omitempty"`
+	IntentsSent     int `json:"intentsSent"`
+	Favorites       int `json:"favorites"`
+	JobsPublished   int `json:"jobsPublished"`
+	IntentsReceived int `json:"intentsReceived"`
+	ResumeChars     int `json:"resumeChars"`
 }

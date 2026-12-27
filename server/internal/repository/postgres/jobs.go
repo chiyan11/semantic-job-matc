@@ -7,19 +7,20 @@ import (
 	"github.com/pgvector/pgvector-go"
 
 	"semantic-job-matc/server/internal/model"
+	"semantic-job-matc/server/internal/repository"
 )
 
 // ---------- jobs & embeddings ----------
 
 func (s *Store) CountJobs(ctx context.Context) (int, error) {
 	var n int
-	err := s.Pool.QueryRow(ctx, `SELECT count(*) FROM jobs`).Scan(&n)
+	err := s.db.QueryRow(ctx, `SELECT count(*) FROM jobs`).Scan(&n)
 	return n, mapErr(err)
 }
 
 func (s *Store) CreateJob(ctx context.Context, employerID int64, title, company, city, description string) (model.Job, error) {
 	var j model.Job
-	err := s.Pool.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		INSERT INTO jobs (employer_id, title, company, city, description)
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, employer_id, title, company, city, description, created_at`,
@@ -30,8 +31,8 @@ func (s *Store) CreateJob(ctx context.Context, employerID int64, title, company,
 
 func (s *Store) GetJob(ctx context.Context, id int64) (model.Job, error) {
 	var j model.Job
-	err := s.Pool.QueryRow(ctx, `
-		SELECT id, employer_id, title, company, city, description, created_at FROM jobs WHERE id = $1`, id,
+	err := s.db.QueryRow(ctx, `
+		SELECT id, employer_id, title, company, city, description, created_at FROM available_jobs WHERE id = $1`, id,
 	).Scan(&j.ID, &j.EmployerID, &j.Title, &j.Company, &j.City, &j.Description, &j.CreatedAt)
 	return j, mapErr(err)
 }
@@ -40,9 +41,9 @@ func (s *Store) ListJobs(ctx context.Context, q string, limit int) ([]model.Job,
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := s.Pool.Query(ctx, `
+	rows, err := s.db.Query(ctx, `
 		SELECT id, employer_id, title, company, city, description, created_at
-		FROM jobs
+		FROM available_jobs
 		WHERE $1 = '' OR title ILIKE '%' || $1 || '%' OR company ILIKE '%' || $1 || '%'
 			OR city ILIKE '%' || $1 || '%' OR description ILIKE '%' || $1 || '%'
 		ORDER BY id DESC
@@ -55,7 +56,7 @@ func (s *Store) ListJobs(ctx context.Context, q string, limit int) ([]model.Job,
 }
 
 func (s *Store) ListAllJobs(ctx context.Context) ([]model.Job, error) {
-	rows, err := s.Pool.Query(ctx, `
+	rows, err := s.db.Query(ctx, `
 		SELECT id, employer_id, title, company, city, description, created_at FROM jobs ORDER BY id`)
 	if err != nil {
 		return nil, mapErr(err)
@@ -77,7 +78,7 @@ func scanJobs(rows pgx.Rows) ([]model.Job, error) {
 }
 
 func (s *Store) UpsertJobEmbedding(ctx context.Context, jobID int64, vec []float32, modelVersion string) error {
-	_, err := s.Pool.Exec(ctx, `
+	_, err := s.db.Exec(ctx, `
 		INSERT INTO job_embeddings (job_id, embedding, model_version, updated_at)
 		VALUES ($1, $2, $3, now())
 		ON CONFLICT (job_id) DO UPDATE
@@ -87,7 +88,7 @@ func (s *Store) UpsertJobEmbedding(ctx context.Context, jobID int64, vec []float
 }
 
 func (s *Store) JobsMissingEmbedding(ctx context.Context, modelVersion string) ([]model.Job, error) {
-	rows, err := s.Pool.Query(ctx, `
+	rows, err := s.db.Query(ctx, `
 		SELECT j.id, j.employer_id, j.title, j.company, j.city, j.description, j.created_at
 		FROM jobs j
 		LEFT JOIN job_embeddings e ON e.job_id = j.id AND e.model_version = $1
@@ -104,11 +105,11 @@ func (s *Store) RecommendJobs(ctx context.Context, queryVec []float32, modelVers
 	if topK <= 0 || topK > 50 {
 		topK = 10
 	}
-	rows, err := s.Pool.Query(ctx, `
+	rows, err := s.db.Query(ctx, `
 		SELECT j.id, j.employer_id, j.title, j.company, j.city, j.description, j.created_at,
 		       1 - (e.embedding <=> $1::vector) AS score
 		FROM job_embeddings e
-		JOIN jobs j ON j.id = e.job_id
+		JOIN available_jobs j ON j.id = e.job_id
 		WHERE e.model_version = $2
 		ORDER BY e.embedding <=> $1::vector
 		LIMIT $3`, pgvector.NewVector(queryVec), modelVersion, topK)
@@ -131,9 +132,9 @@ func (s *Store) RecommendJobs(ctx context.Context, queryVec []float32, modelVers
 
 func (s *Store) CreateIntent(ctx context.Context, jobID, seekerID int64, message string) (model.Intent, error) {
 	var it model.Intent
-	err := s.Pool.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		INSERT INTO job_intents (job_id, seeker_id, message)
-		VALUES ($1, $2, $3)
+		SELECT id, $2, $3 FROM available_jobs WHERE id = $1
 		RETURNING id, job_id, seeker_id, message, status, created_at`,
 		jobID, seekerID, message,
 	).Scan(&it.ID, &it.JobID, &it.SeekerID, &it.Message, &it.Status, &it.CreatedAt)
@@ -152,11 +153,13 @@ func (s *Store) ListIntents(ctx context.Context, userID int64, role string) ([]m
 		JOIN users u ON u.id = i.seeker_id`
 	switch role {
 	case "seeker":
-		rows, err = s.Pool.Query(ctx, base+` WHERE i.seeker_id = $1 ORDER BY i.id DESC`, userID)
+		rows, err = s.db.Query(ctx, base+` WHERE i.seeker_id = $1 ORDER BY i.id DESC`, userID)
 	case "employer":
-		rows, err = s.Pool.Query(ctx, base+` WHERE j.employer_id = $1 ORDER BY i.id DESC`, userID)
+		rows, err = s.db.Query(ctx, base+` WHERE j.employer_id = $1 ORDER BY i.id DESC`, userID)
+	case "admin":
+		rows, err = s.db.Query(ctx, base+` ORDER BY i.id DESC LIMIT 200`)
 	default:
-		rows, err = s.Pool.Query(ctx, base+` ORDER BY i.id DESC LIMIT 200`)
+		return nil, repository.ErrNotFound
 	}
 	if err != nil {
 		return nil, mapErr(err)

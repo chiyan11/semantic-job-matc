@@ -30,9 +30,12 @@ func NewHealthHandler(pinger Pinger, emb embed.Embedder) *HealthHandler {
 // @Tags         系统
 // @Produce      json
 // @Success      200 {object} Envelope
+// @Failure      503 {object} Envelope
 // @Router       /healthz [get]
 func (h *HealthHandler) Health(c *gin.Context) {
-	if err := h.pinger.Ping(c.Request.Context()); err != nil {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+	defer cancel()
+	if err := h.pinger.Ping(ctx); err != nil {
 		c.JSON(http.StatusServiceUnavailable, Envelope{Code: 50300, Message: "database unavailable"})
 		return
 	}

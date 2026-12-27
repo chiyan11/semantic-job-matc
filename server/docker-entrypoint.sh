@@ -1,5 +1,8 @@
 #!/bin/sh
-set -e
+set -eu
 
-/app/goose -dir /app/migrations postgres "$DATABASE_URL" up
+export GOOSE_DRIVER=postgres
+export GOOSE_DBSTRING="${DATABASE_URL:?DATABASE_URL is required}"
+/app/goose -env none -dir /app/migrations up
+unset GOOSE_DRIVER GOOSE_DBSTRING
 exec /app/server

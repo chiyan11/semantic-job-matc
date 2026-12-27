@@ -4,6 +4,7 @@ web/dist/
 web/coverage/
 coverage/
 server/bin/
+/release/
 server/tmp/
 tmp/
 *.exe

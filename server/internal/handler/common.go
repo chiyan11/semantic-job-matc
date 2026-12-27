@@ -5,6 +5,7 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -34,7 +35,12 @@ func Fail(c *gin.Context, status, code int, message string) {
 }
 
 func bindError(c *gin.Context, err error) {
-	Fail(c, http.StatusBadRequest, 40000, "参数校验失败: "+err.Error())
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		Fail(c, http.StatusRequestEntityTooLarge, 41300, "请求体过大")
+		return
+	}
+	Fail(c, http.StatusBadRequest, 40000, "请检查请求格式和字段取值")
 }
 
 // mapError converts service sentinel errors into consistent HTTP responses.
@@ -56,7 +62,8 @@ func mapError(c *gin.Context, err error, fallbackCode int, fallbackMessage strin
 	case errors.Is(err, service.ErrEmbeddingFailed):
 		Fail(c, http.StatusBadGateway, 50220, "向量化失败，请检查 Embedding 配置")
 	default:
-		slog.Error("request failed", "path", c.FullPath(), "error", err)
+		slog.Error("request failed", "path", c.FullPath(), "request_id", c.Writer.Header().Get("X-Request-ID"),
+			"code", fallbackCode, "type", fmt.Sprintf("%T", err))
 		Fail(c, http.StatusInternalServerError, fallbackCode, fallbackMessage)
 	}
 }

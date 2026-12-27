@@ -5,12 +5,16 @@ export interface User {
   email: string
   name: string
   role: Role
+  disabled: boolean
   createdAt: string
 }
 
-export interface Profile extends User {
+export interface ManagedProfile extends User {
   phone: string
   bio: string
+}
+
+export interface Profile extends ManagedProfile {
   resumeText: string
 }
 
@@ -45,6 +49,7 @@ export interface NewsItem {
   title: string
   category: string
   content: string
+  authorId?: number
   author: string
   createdAt: string
 }
@@ -85,6 +90,7 @@ export interface FavoriteJob extends Job {
 
 export interface AuditLog {
   id: number
+  userId?: number
   userName: string
   action: string
   detail: string
@@ -92,11 +98,11 @@ export interface AuditLog {
 }
 
 export interface MyStats {
-  intentsSent?: number
-  favorites?: number
-  jobsPublished?: number
-  intentsReceived?: number
-  resumeChars?: number
+  intentsSent: number
+  favorites: number
+  jobsPublished: number
+  intentsReceived: number
+  resumeChars: number
 }
 
 export interface AdminStats {

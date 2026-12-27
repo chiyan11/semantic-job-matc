@@ -32,8 +32,10 @@ type UserRepository interface {
 	GetProfile(ctx context.Context, id int64) (model.Profile, error)
 	UpdateUserProfile(ctx context.Context, id int64, name, phone, bio, resumeText string) (model.User, error)
 	ListUsers(ctx context.Context) ([]model.User, error)
+	GetManagedProfile(ctx context.Context, id int64) (model.ManagedProfile, error)
+	UpdateManagedProfile(ctx context.Context, id int64, name, phone, bio string) (model.ManagedProfile, error)
 	SetUserDisabled(ctx context.Context, id int64, disabled bool) error
-	IsUserDisabled(ctx context.Context, id int64) (bool, error)
+	UpdateResume(ctx context.Context, id int64, text string) error
 	ListSeekers(ctx context.Context, q string) ([]model.SeekerProfile, error)
 }
 
@@ -57,12 +59,15 @@ type ContentRepository interface {
 	ListNews(ctx context.Context, category string, limit int) ([]model.News, error)
 	GetNews(ctx context.Context, id int64) (model.News, error)
 	CreateNews(ctx context.Context, title, category, content string, authorID int64) (model.News, error)
+	UpdateNews(ctx context.Context, id int64, title, category, content string) (model.News, error)
 	DeleteNews(ctx context.Context, id int64) error
 	ListJobFairs(ctx context.Context) ([]model.JobFair, error)
 	CreateJobFair(ctx context.Context, title, city, venue, eventDate, description string) (model.JobFair, error)
+	UpdateJobFair(ctx context.Context, id int64, title, city, venue, eventDate, description string) (model.JobFair, error)
 	DeleteJobFair(ctx context.Context, id int64) error
 	ListPartTimeJobs(ctx context.Context) ([]model.PartTimeJob, error)
 	CreatePartTimeJob(ctx context.Context, title, company, city, salary, description string) (model.PartTimeJob, error)
+	UpdatePartTimeJob(ctx context.Context, id int64, title, company, city, salary, description string) (model.PartTimeJob, error)
 	DeletePartTimeJob(ctx context.Context, id int64) error
 }
 
