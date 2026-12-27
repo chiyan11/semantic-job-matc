@@ -14,9 +14,16 @@ import (
 	"semantic-job-matc/server/internal/repository"
 )
 
-// Store is the PostgreSQL-backed implementation of all repositories.
+// Both a connection pool and a transaction implement these operations.
+type queryer interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 type Store struct {
 	Pool *pgxpool.Pool
+	db   queryer
 }
 
 var (
@@ -38,12 +45,47 @@ func New(ctx context.Context, databaseURL string) (*Store, error) {
 		pool.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
-	return &Store{Pool: pool}, nil
+	return &Store{Pool: pool, db: pool}, nil
+}
+
+// SeedIfEmpty serializes concurrent initializations and rolls back partial seed data.
+func (s *Store) SeedIfEmpty(ctx context.Context, seed func(context.Context, repository.Repositories) error) error {
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+			return err
+		}
+		var populated bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM users)
+			OR EXISTS (SELECT FROM news) OR EXISTS (SELECT FROM job_fairs)
+			OR EXISTS (SELECT FROM part_time_jobs)`).Scan(&populated); err != nil || populated {
+			return err
+		}
+		return seed(ctx, (&Store{db: tx}).Repositories())
+	})
 }
 
 func (s *Store) Close() { s.Pool.Close() }
 
 func (s *Store) Ping(ctx context.Context) error { return s.Pool.Ping(ctx) }
+
+// Fail at startup instead of accepting requests on an unmigrated database.
+func (s *Store) CheckSchema(ctx context.Context, dim int) error {
+	var ready bool
+	err := s.db.QueryRow(ctx, `
+		SELECT to_regclass('available_jobs') IS NOT NULL
+		  AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('users')
+		              AND attname = 'token_version' AND NOT attisdropped)
+		  AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('job_embeddings')
+		              AND attname = 'embedding' AND NOT attisdropped
+		              AND format_type(atttypid, atttypmod) = $1)`, fmt.Sprintf("vector(%d)", dim)).Scan(&ready)
+	if err != nil {
+		return fmt.Errorf("check database schema: %w", err)
+	}
+	if !ready {
+		return fmt.Errorf("run goose migrations and check EMBEDDING_DIM against vector(%d)", dim)
+	}
+	return nil
+}
 
 // Repositories exposes the store through repository interfaces.
 func (s *Store) Repositories() repository.Repositories {
@@ -77,7 +119,7 @@ func mapErr(err error) error {
 
 func (s *Store) CreateUser(ctx context.Context, email, passwordHash, name, role string) (model.User, error) {
 	var u model.User
-	err := s.Pool.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		INSERT INTO users (email, password_hash, name, role)
 		VALUES ($1, $2, $3, $4)
 		RETURNING id, email, password_hash, name, role, created_at`,
@@ -88,44 +130,44 @@ func (s *Store) CreateUser(ctx context.Context, email, passwordHash, name, role 
 
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (model.User, error) {
 	var u model.User
-	err := s.Pool.QueryRow(ctx, `
-		SELECT id, email, password_hash, name, role, created_at FROM users WHERE email = $1`, email,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role, &u.CreatedAt)
+	err := s.db.QueryRow(ctx, `
+		SELECT id, email, password_hash, name, role, created_at, disabled, token_version FROM users WHERE email = $1`, email,
+	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role, &u.CreatedAt, &u.Disabled, &u.TokenVersion)
 	return u, mapErr(err)
 }
 
 func (s *Store) GetUserByID(ctx context.Context, id int64) (model.User, error) {
 	var u model.User
-	err := s.Pool.QueryRow(ctx, `
-		SELECT id, email, password_hash, name, role, created_at FROM users WHERE id = $1`, id,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role, &u.CreatedAt)
+	err := s.db.QueryRow(ctx, `
+		SELECT id, email, name, role, created_at, disabled, token_version FROM users WHERE id = $1`, id,
+	).Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.CreatedAt, &u.Disabled, &u.TokenVersion)
 	return u, mapErr(err)
 }
 
 func (s *Store) GetProfile(ctx context.Context, id int64) (model.Profile, error) {
 	var p model.Profile
-	err := s.Pool.QueryRow(ctx, `
-		SELECT id, email, password_hash, name, role, phone, bio, resume_text, created_at
+	err := s.db.QueryRow(ctx, `
+		SELECT id, email, name, role, phone, bio, resume_text, created_at, disabled
 		FROM users WHERE id = $1`, id,
-	).Scan(&p.ID, &p.Email, &p.PasswordHash, &p.Name, &p.Role, &p.Phone, &p.Bio, &p.ResumeText, &p.CreatedAt)
+	).Scan(&p.ID, &p.Email, &p.Name, &p.Role, &p.Phone, &p.Bio, &p.ResumeText, &p.CreatedAt, &p.Disabled)
 	return p, mapErr(err)
 }
 
 func (s *Store) UpdateUserProfile(ctx context.Context, id int64, name, phone, bio, resumeText string) (model.User, error) {
 	var u model.User
-	err := s.Pool.QueryRow(ctx, `
+	err := s.db.QueryRow(ctx, `
 		UPDATE users
-		SET name = $2, phone = $3, bio = $4, resume_text = $5
-		WHERE id = $1
-		RETURNING id, email, password_hash, name, role, created_at`,
+		SET name = $2, phone = $3, bio = $4, resume_text = CASE WHEN role = 'seeker' THEN $5 ELSE resume_text END
+		WHERE id = $1 AND NOT disabled
+		RETURNING id, email, name, role, created_at`,
 		id, name, phone, bio, resumeText,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role, &u.CreatedAt)
+	).Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.CreatedAt)
 	return u, mapErr(err)
 }
 
 func (s *Store) ListUsers(ctx context.Context) ([]model.User, error) {
-	rows, err := s.Pool.Query(ctx, `
-		SELECT id, email, password_hash, name, role, created_at FROM users ORDER BY id`)
+	rows, err := s.db.Query(ctx, `
+		SELECT id, email, name, role, created_at, disabled FROM users ORDER BY id`)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -133,7 +175,7 @@ func (s *Store) ListUsers(ctx context.Context) ([]model.User, error) {
 	users := make([]model.User, 0)
 	for rows.Next() {
 		var u model.User
-		if err := rows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role, &u.CreatedAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.CreatedAt, &u.Disabled); err != nil {
 			return nil, mapErr(err)
 		}
 		users = append(users, u)
@@ -142,7 +184,10 @@ func (s *Store) ListUsers(ctx context.Context) ([]model.User, error) {
 }
 
 func (s *Store) SetUserDisabled(ctx context.Context, id int64, disabled bool) error {
-	tag, err := s.Pool.Exec(ctx, `UPDATE users SET disabled = $2 WHERE id = $1`, id, disabled)
+	tag, err := s.db.Exec(ctx, `
+		UPDATE users SET disabled = $2,
+			token_version = token_version + CASE WHEN disabled <> $2 THEN 1 ELSE 0 END
+		WHERE id = $1 AND role <> 'admin'`, id, disabled)
 	if err != nil {
 		return mapErr(err)
 	}
@@ -152,14 +197,20 @@ func (s *Store) SetUserDisabled(ctx context.Context, id int64, disabled bool) er
 	return nil
 }
 
-func (s *Store) IsUserDisabled(ctx context.Context, id int64) (bool, error) {
-	var disabled bool
-	err := s.Pool.QueryRow(ctx, `SELECT disabled FROM users WHERE id = $1`, id).Scan(&disabled)
-	return disabled, mapErr(err)
+func (s *Store) UpdateResume(ctx context.Context, id int64, text string) error {
+	tag, err := s.db.Exec(ctx, `
+		UPDATE users SET resume_text = $2 WHERE id = $1 AND role = 'seeker' AND NOT disabled`, id, text)
+	if err != nil {
+		return mapErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return repository.ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) ListSeekers(ctx context.Context, q string) ([]model.SeekerProfile, error) {
-	rows, err := s.Pool.Query(ctx, `
+	rows, err := s.db.Query(ctx, `
 		SELECT id, email, name, phone, bio, resume_text, created_at
 		FROM users
 		WHERE role = 'seeker' AND disabled = false

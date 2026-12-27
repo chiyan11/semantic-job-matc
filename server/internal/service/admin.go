@@ -29,6 +29,16 @@ func (s *AdminService) ListUsers(ctx context.Context) ([]model.User, error) {
 	return s.users.ListUsers(ctx)
 }
 
+func (s *AdminService) GetManagedProfile(ctx context.Context, id int64) (model.ManagedProfile, error) {
+	p, err := s.users.GetManagedProfile(ctx, id)
+	return p, mapRepoErr(err)
+}
+
+func (s *AdminService) UpdateManagedProfile(ctx context.Context, id int64, name, phone, bio string) (model.ManagedProfile, error) {
+	p, err := s.users.UpdateManagedProfile(ctx, id, name, phone, bio)
+	return p, mapRepoErr(err)
+}
+
 func (s *AdminService) SetUserDisabled(ctx context.Context, id int64, disabled bool) error {
 	return mapRepoErr(s.users.SetUserDisabled(ctx, id, disabled))
 }

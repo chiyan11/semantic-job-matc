@@ -8,6 +8,31 @@ definitions:
       message:
         type: string
     type: object
+  handler.adminUserList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.User'
+        type: array
+      total:
+        type: integer
+    type: object
+  handler.auditLogList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.AuditLog'
+        type: array
+      total:
+        type: integer
+    type: object
+  handler.authResponse:
+    properties:
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/model.User'
+    type: object
   handler.createIntentRequest:
     properties:
       message:
@@ -40,6 +65,8 @@ definitions:
     properties:
       disabled:
         type: boolean
+    required:
+    - disabled
     type: object
   handler.favoriteRequest:
     properties:
@@ -54,6 +81,15 @@ definitions:
     required:
     - targetId
     - targetType
+    type: object
+  handler.jobFairList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.JobFair'
+        type: array
+      total:
+        type: integer
     type: object
   handler.jobFairRequest:
     properties:
@@ -79,12 +115,36 @@ definitions:
   handler.loginRequest:
     properties:
       email:
+        maxLength: 254
         type: string
       password:
         type: string
     required:
     - email
     - password
+    type: object
+  handler.managedProfileRequest:
+    properties:
+      bio:
+        maxLength: 2000
+        type: string
+      name:
+        maxLength: 50
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+    required:
+    - name
+    type: object
+  handler.newsList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.News'
+        type: array
+      total:
+        type: integer
     type: object
   handler.newsRequest:
     properties:
@@ -105,6 +165,15 @@ definitions:
     - category
     - content
     - title
+    type: object
+  handler.partTimeList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.PartTimeJob'
+        type: array
+      total:
+        type: integer
     type: object
   handler.partTimeRequest:
     properties:
@@ -132,10 +201,12 @@ definitions:
   handler.recommendRequest:
     properties:
       resumeText:
-        maxLength: 5000
+        maxLength: 20000
         minLength: 2
         type: string
       topK:
+        maximum: 50
+        minimum: 1
         type: integer
     required:
     - resumeText
@@ -143,6 +214,7 @@ definitions:
   handler.registerRequest:
     properties:
       email:
+        maxLength: 254
         type: string
       name:
         maxLength: 50
@@ -181,19 +253,251 @@ definitions:
     required:
     - name
     type: object
+  model.AuditLog:
+    properties:
+      action:
+        type: string
+      createdAt:
+        type: string
+      detail:
+        type: string
+      id:
+        type: integer
+      userId:
+        type: integer
+      userName:
+        type: string
+    type: object
+  model.JobFair:
+    properties:
+      city:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      eventDate:
+        type: string
+      id:
+        type: integer
+      title:
+        type: string
+      venue:
+        type: string
+    type: object
+  model.ManagedProfile:
+    properties:
+      bio:
+        type: string
+      createdAt:
+        type: string
+      disabled:
+        type: boolean
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+      role:
+        type: string
+    type: object
+  model.MyStats:
+    properties:
+      favorites:
+        type: integer
+      intentsReceived:
+        type: integer
+      intentsSent:
+        type: integer
+      jobsPublished:
+        type: integer
+      resumeChars:
+        type: integer
+    type: object
+  model.News:
+    properties:
+      author:
+        type: string
+      authorId:
+        type: integer
+      category:
+        type: string
+      content:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      title:
+        type: string
+    type: object
+  model.PartTimeJob:
+    properties:
+      city:
+        type: string
+      company:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      salary:
+        type: string
+      title:
+        type: string
+    type: object
+  model.Profile:
+    properties:
+      bio:
+        type: string
+      createdAt:
+        type: string
+      disabled:
+        type: boolean
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+      resumeText:
+        type: string
+      role:
+        type: string
+    type: object
+  model.Recommendation:
+    properties:
+      city:
+        type: string
+      company:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      employerId:
+        type: integer
+      id:
+        type: integer
+      score:
+        type: number
+      title:
+        type: string
+    type: object
+  model.Stats:
+    properties:
+      embeddings:
+        type: integer
+      employers:
+        type: integer
+      favorites:
+        type: integer
+      intents:
+        type: integer
+      jobFairs:
+        type: integer
+      jobs:
+        type: integer
+      news:
+        type: integer
+      partTimeJobs:
+        type: integer
+      seekers:
+        type: integer
+      users:
+        type: integer
+    type: object
+  model.User:
+    properties:
+      createdAt:
+        type: string
+      disabled:
+        type: boolean
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+  service.RecommendResult:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.Recommendation'
+        type: array
+      modelVersion:
+        type: string
+      topK:
+        type: integer
+      total:
+        type: integer
+    type: object
+  service.ReindexResult:
+    properties:
+      modelVersion:
+        type: string
+      reindexed:
+        type: integer
+      total:
+        type: integer
+    type: object
+  service.ResumeUploadResult:
+    properties:
+      chars:
+        type: integer
+      filename:
+        type: string
+      resumeText:
+        type: string
+    type: object
 info:
   contact: {}
   description: 在线求职招聘系统 + 实时语义职位推荐（人工智能功能 6）
   title: semantic-job-matc API
-  version: 0.3.0
+  version: 0.4.0
 paths:
   /api/admin/audit-logs:
     get:
+      parameters:
+      - default: 100
+        description: 最近记录条数
+        in: query
+        maximum: 200
+        minimum: 1
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.auditLogList'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/handler.Envelope'
       security:
@@ -209,6 +513,27 @@ paths:
         "200":
           description: OK
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.ReindexResult'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "502":
+          description: Bad Gateway
+          schema:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
@@ -223,7 +548,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Stats'
+              type: object
       security:
       - BearerAuth: []
       summary: 平台统计（管理员）
@@ -237,7 +567,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.adminUserList'
+              type: object
       security:
       - BearerAuth: []
       summary: 用户列表（管理员）
@@ -248,7 +583,7 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: 用户 ID
+      - description: 求职者或企业 ID
         in: path
         name: id
         required: true
@@ -266,9 +601,115 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/handler.Envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
       summary: 启用 / 停用用户（管理员）
+      tags:
+      - 管理后台
+  /api/admin/users/{id}/profile:
+    get:
+      parameters:
+      - description: 求职者或企业 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ManagedProfile'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 读取单位或个人基本资料（管理员，不含简历）
+      tags:
+      - 管理后台
+    put:
+      consumes:
+      - application/json
+      description: 仅接受 name、phone 和 bio，省略电话或简介将清空对应值。账号、角色、启停状态和简历保持不变。
+      parameters:
+      - description: 求职者或企业 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 基本资料
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.managedProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ManagedProfile'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 替换单位或个人基本资料（管理员）
       tags:
       - 管理后台
   /api/auth/login:
@@ -288,6 +729,27 @@ paths:
         "200":
           description: OK
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.authResponse'
+              type: object
+        "400":
+          description: 登录参数无效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: 邮箱或密码错误
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: 账号已停用
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "429":
+          description: 请求过于频繁
+          schema:
             $ref: '#/definitions/handler.Envelope'
       summary: 登录
       tags:
@@ -299,6 +761,23 @@ paths:
       responses:
         "200":
           description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Profile'
+              type: object
+        "401":
+          description: 未登录或令牌失效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: 账号已停用
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "503":
+          description: 账号校验暂时不可用
           schema:
             $ref: '#/definitions/handler.Envelope'
       security:
@@ -322,6 +801,27 @@ paths:
         "200":
           description: OK
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Profile'
+              type: object
+        "400":
+          description: 资料参数无效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: 未登录或令牌失效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: 账号已停用或非求职者提交简历
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "503":
+          description: 账号校验暂时不可用
+          schema:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
@@ -332,6 +832,7 @@ paths:
     post:
       consumes:
       - application/json
+      description: 仅接受 seeker 和 employer。密码至少 6 个字符，UTF-8 编码后最多 72 字节。
       parameters:
       - description: 注册信息
         in: body
@@ -345,6 +846,23 @@ paths:
         "201":
           description: Created
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.authResponse'
+              type: object
+        "400":
+          description: 注册参数无效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "409":
+          description: 邮箱已注册
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "429":
+          description: 请求过于频繁
+          schema:
             $ref: '#/definitions/handler.Envelope'
       summary: 注册求职者或企业账号
       tags:
@@ -353,6 +871,7 @@ paths:
     post:
       consumes:
       - multipart/form-data
+      description: 仅求职者可用，解析后立即保存，简历正文最多 20000 字。
       parameters:
       - description: 简历文件
         in: formData
@@ -364,6 +883,35 @@ paths:
       responses:
         "200":
           description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.ResumeUploadResult'
+              type: object
+        "400":
+          description: 简历文件或正文无效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: 未登录或令牌失效
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: 账号已停用或非求职者
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "413":
+          description: 文件过大
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "429":
+          description: 请求过于频繁
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "503":
+          description: 账号校验暂时不可用
           schema:
             $ref: '#/definitions/handler.Envelope'
       security:
@@ -409,7 +957,7 @@ paths:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
-      summary: 添加收藏（职位 / 人才）
+      summary: 添加收藏（求职者收藏职位，企业或管理员收藏人才）
       tags:
       - 收藏
   /api/favorites/{type}/{id}:
@@ -459,7 +1007,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.jobFairList'
+              type: object
       summary: 招聘会列表
       tags:
       - 招聘会
@@ -478,6 +1031,23 @@ paths:
       responses:
         "201":
           description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.JobFair'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/handler.Envelope'
       security:
@@ -503,6 +1073,54 @@ paths:
       security:
       - BearerAuth: []
       summary: 删除招聘会（管理员）
+      tags:
+      - 招聘会
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 招聘会 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 完整招聘会信息，eventDate 格式为 YYYY-MM-DD
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.jobFairRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.JobFair'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 修改招聘会（管理员）
       tags:
       - 招聘会
   /api/jobs:
@@ -607,7 +1225,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.newsList'
+              type: object
       summary: 就业指南资讯列表
       tags:
       - 就业指南
@@ -626,6 +1249,23 @@ paths:
       responses:
         "201":
           description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.News'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/handler.Envelope'
       security:
@@ -666,8 +1306,61 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.News'
+              type: object
       summary: 资讯详情
+      tags:
+      - 就业指南
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 资讯 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 完整资讯内容
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.newsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.News'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 修改资讯（管理员，保留原发布人和发布时间）
       tags:
       - 就业指南
   /api/part-time-jobs:
@@ -678,7 +1371,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.partTimeList'
+              type: object
       summary: 兼职信息列表
       tags:
       - 兼职信息
@@ -697,6 +1395,23 @@ paths:
       responses:
         "201":
           description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.PartTimeJob'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/handler.Envelope'
       security:
@@ -724,6 +1439,54 @@ paths:
       summary: 删除兼职信息（管理员）
       tags:
       - 兼职信息
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 兼职 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 完整兼职信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.partTimeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.PartTimeJob'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 修改兼职信息（管理员）
+      tags:
+      - 兼职信息
   /api/recommend:
     post:
       consumes:
@@ -742,10 +1505,35 @@ paths:
         "200":
           description: OK
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.RecommendResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "502":
+          description: Bad Gateway
+          schema:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
-      summary: 实时语义职位推荐（功能 6）
+      summary: 实时语义职位推荐（仅求职者，功能 6）
       tags:
       - 语义推荐
   /api/stats/me:
@@ -756,7 +1544,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.MyStats'
+              type: object
       security:
       - BearerAuth: []
       summary: 我的统计信息
@@ -788,6 +1581,10 @@ paths:
       responses:
         "200":
           description: OK
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "503":
+          description: Service Unavailable
           schema:
             $ref: '#/definitions/handler.Envelope'
       summary: 健康检查

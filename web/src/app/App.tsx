@@ -1,6 +1,6 @@
 import { Button, Layout, Menu, Space, Tag, Typography } from 'antd'
-import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { appRoutes, visibleMenuRoutes } from './routes'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { appRoutes, canVisit, visibleMenuRoutes } from './routes'
 import { roleLabel } from '../shared/api/types'
 import { useAuth } from '../shared/auth/AuthContext'
 
@@ -62,9 +62,13 @@ export default function App() {
         </Space>
       </Header>
       <Content style={{ padding: 24, maxWidth: 1160, width: '100%', margin: '0 auto' }}>
-        <Routes>
+        <Routes key={user?.id ?? 'guest'}>
           {appRoutes.map((route) => (
-            <Route key={route.path} path={route.path} element={route.element} />
+            <Route
+              key={route.path}
+              path={route.path}
+              element={canVisit(route, user) ? route.element : <Navigate to={user ? '/' : '/login'} replace />}
+            />
           ))}
         </Routes>
       </Content>

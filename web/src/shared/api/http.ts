@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { User } from './types'
 
 export interface ApiEnvelope<T> {
   code: number
@@ -8,6 +9,7 @@ export interface ApiEnvelope<T> {
 
 const TOKEN_KEY = 'sjm_token'
 const USER_KEY = 'sjm_user'
+export const sessionExpired = 'sjm:session-expired'
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -25,7 +27,9 @@ export const userStore = {
       return null
     }
   },
-  set: (user: unknown) => localStorage.setItem(USER_KEY, JSON.stringify(user)),
+  // updateProfile also returns the phone, bio and resume. Keep only the account summary.
+  set: ({ id, name, email, role, createdAt, disabled }: User) =>
+    localStorage.setItem(USER_KEY, JSON.stringify({ id, name, email, role, createdAt, disabled })),
   clear: () => localStorage.removeItem(USER_KEY),
 }
 
@@ -42,9 +46,16 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (resp) => resp,
   (error) => {
-    if (error?.response?.status === 401) {
+    const token = tokenStore.get()
+    const code = error?.response?.data?.code
+    if (
+      token &&
+      error?.config?.headers?.Authorization === `Bearer ${token}` &&
+      (code === 40100 || code === 40102 || (code === 40301 && error.config.url !== '/api/auth/login'))
+    ) {
       tokenStore.clear()
       userStore.clear()
+      window.dispatchEvent(new Event(sessionExpired))
     }
     const msg = error?.response?.data?.message || error.message || '请求失败'
     return Promise.reject(new Error(msg))

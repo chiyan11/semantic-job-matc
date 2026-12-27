@@ -34,6 +34,25 @@ type favoriteRequest struct {
 	TargetID   int64  `json:"targetId" binding:"required,min=1"`
 }
 
+func allowFavorite(c *gin.Context, target string) bool {
+	role := middleware.Role(c)
+	switch target {
+	case "job":
+		if role == "seeker" {
+			return true
+		}
+	case "talent":
+		if role == "employer" || role == "admin" {
+			return true
+		}
+	default:
+		Fail(c, http.StatusBadRequest, 40081, "收藏类型无效")
+		return false
+	}
+	Fail(c, http.StatusForbidden, 40300, "当前角色无权访问此类收藏")
+	return false
+}
+
 // listTalents
 // @Summary      人才查询（企业/管理员）
 // @Tags         人才
@@ -52,7 +71,7 @@ func (h *FavoriteHandler) listTalents(c *gin.Context) {
 }
 
 // addFavorite
-// @Summary      添加收藏（职位 / 人才）
+// @Summary      添加收藏（求职者收藏职位，企业或管理员收藏人才）
 // @Tags         收藏
 // @Accept       json
 // @Produce      json
@@ -64,6 +83,9 @@ func (h *FavoriteHandler) addFavorite(c *gin.Context) {
 	var req favoriteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		bindError(c, err)
+		return
+	}
+	if !allowFavorite(c, req.TargetType) {
 		return
 	}
 	if err := h.svc.AddFavorite(c.Request.Context(), middleware.UserID(c), req.TargetType, req.TargetID); err != nil {
@@ -84,12 +106,11 @@ func (h *FavoriteHandler) addFavorite(c *gin.Context) {
 // @Router       /api/favorites/{type}/{id} [delete]
 func (h *FavoriteHandler) removeFavorite(c *gin.Context) {
 	targetType := c.Param("type")
-	if targetType != "job" && targetType != "talent" {
-		Fail(c, http.StatusBadRequest, 40081, "收藏类型无效")
+	if !allowFavorite(c, targetType) {
 		return
 	}
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		Fail(c, http.StatusBadRequest, 40082, "目标 ID 无效")
 		return
 	}
@@ -110,7 +131,11 @@ func (h *FavoriteHandler) removeFavorite(c *gin.Context) {
 // @Router       /api/favorites [get]
 func (h *FavoriteHandler) listFavorites(c *gin.Context) {
 	uid := middleware.UserID(c)
-	if c.DefaultQuery("type", "job") == "talent" {
+	target := c.DefaultQuery("type", "job")
+	if !allowFavorite(c, target) {
+		return
+	}
+	if target == "talent" {
 		items, err := h.svc.ListFavoriteTalents(c.Request.Context(), uid)
 		if err != nil {
 			mapError(c, err, 50083, "查询收藏人才失败")

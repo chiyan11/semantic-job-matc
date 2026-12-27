@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"semantic-job-matc/server/internal/middleware"
+	"semantic-job-matc/server/internal/model"
 	"semantic-job-matc/server/internal/resume"
 	"semantic-job-matc/server/internal/service"
 )
@@ -31,19 +33,24 @@ func (h *AuthHandler) RegisterRoutes(api *gin.RouterGroup, mw *middleware.Manage
 	auth.POST("/login", mw.RateLimit(5, 10), h.login)
 	auth.GET("/me", mw.AuthRequired(), h.me)
 	auth.PUT("/me", mw.AuthRequired(), h.updateProfile)
-	auth.POST("/resume/upload", mw.AuthRequired(), mw.RequireRole("seeker"), h.uploadResume)
+	auth.POST("/resume/upload", mw.AuthRequired(), mw.RequireRole("seeker"), mw.RateLimit(1, 3), h.uploadResume)
 }
 
 type registerRequest struct {
-	Email    string `json:"email" binding:"required,email"`
+	Email    string `json:"email" binding:"required,email,max=254"`
 	Password string `json:"password" binding:"required,min=6,max=72"`
 	Name     string `json:"name" binding:"required,min=1,max=50"`
 	Role     string `json:"role" binding:"required,oneof=seeker employer"`
 }
 
 type loginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
+	Email    string `json:"email" binding:"required,email,max=254"`
 	Password string `json:"password" binding:"required"`
+}
+
+type authResponse struct {
+	Token string     `json:"token"`
+	User  model.User `json:"user"`
 }
 
 type updateProfileRequest struct {
@@ -55,11 +62,15 @@ type updateProfileRequest struct {
 
 // register
 // @Summary      注册求职者或企业账号
+// @Description  仅接受 seeker 和 employer。密码至少 6 个字符，UTF-8 编码后最多 72 字节。
 // @Tags         认证
 // @Accept       json
 // @Produce      json
 // @Param        body body registerRequest true "注册信息"
-// @Success      201 {object} Envelope
+// @Success      201 {object} Envelope{data=authResponse}
+// @Failure      400 {object} Envelope "注册参数无效"
+// @Failure      409 {object} Envelope "邮箱已注册"
+// @Failure      429 {object} Envelope "请求过于频繁"
 // @Router       /api/auth/register [post]
 func (h *AuthHandler) register(c *gin.Context) {
 	var req registerRequest
@@ -67,13 +78,13 @@ func (h *AuthHandler) register(c *gin.Context) {
 		bindError(c, err)
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	u, token, err := h.svc.Register(c.Request.Context(), email, req.Password, strings.TrimSpace(req.Name), req.Role)
+	u, token, err := h.svc.Register(c.Request.Context(), req.Email, req.Password, req.Name, req.Role)
 	if err != nil {
 		mapError(c, err, 50002, "注册失败")
 		return
 	}
-	Created(c, gin.H{"token": token, "user": u})
+	h.audit.Record(c.Request.Context(), u.ID, "auth.register", "role="+u.Role)
+	Created(c, authResponse{Token: token, User: u})
 }
 
 // login
@@ -82,7 +93,11 @@ func (h *AuthHandler) register(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body loginRequest true "登录信息"
-// @Success      200 {object} Envelope
+// @Success      200 {object} Envelope{data=authResponse}
+// @Failure      400 {object} Envelope "登录参数无效"
+// @Failure      401 {object} Envelope "邮箱或密码错误"
+// @Failure      403 {object} Envelope "账号已停用"
+// @Failure      429 {object} Envelope "请求过于频繁"
 // @Router       /api/auth/login [post]
 func (h *AuthHandler) login(c *gin.Context) {
 	var req loginRequest
@@ -90,12 +105,13 @@ func (h *AuthHandler) login(c *gin.Context) {
 		bindError(c, err)
 		return
 	}
-	u, token, err := h.svc.Login(c.Request.Context(), strings.ToLower(strings.TrimSpace(req.Email)), req.Password)
+	u, token, err := h.svc.Login(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		mapError(c, err, 50003, "登录失败")
 		return
 	}
-	OK(c, gin.H{"token": token, "user": u})
+	h.audit.Record(c.Request.Context(), u.ID, "auth.login", "role="+u.Role)
+	OK(c, authResponse{Token: token, User: u})
 }
 
 // me
@@ -103,7 +119,10 @@ func (h *AuthHandler) login(c *gin.Context) {
 // @Tags         认证
 // @Produce      json
 // @Security     BearerAuth
-// @Success      200 {object} Envelope
+// @Success      200 {object} Envelope{data=model.Profile}
+// @Failure      401 {object} Envelope "未登录或令牌失效"
+// @Failure      403 {object} Envelope "账号已停用"
+// @Failure      503 {object} Envelope "账号校验暂时不可用"
 // @Router       /api/auth/me [get]
 func (h *AuthHandler) me(c *gin.Context) {
 	p, err := h.svc.GetProfile(c.Request.Context(), middleware.UserID(c))
@@ -121,7 +140,11 @@ func (h *AuthHandler) me(c *gin.Context) {
 // @Produce      json
 // @Security     BearerAuth
 // @Param        body body updateProfileRequest true "资料"
-// @Success      200 {object} Envelope
+// @Success      200 {object} Envelope{data=model.Profile}
+// @Failure      400 {object} Envelope "资料参数无效"
+// @Failure      401 {object} Envelope "未登录或令牌失效"
+// @Failure      403 {object} Envelope "账号已停用或非求职者提交简历"
+// @Failure      503 {object} Envelope "账号校验暂时不可用"
 // @Router       /api/auth/me [put]
 func (h *AuthHandler) updateProfile(c *gin.Context) {
 	var req updateProfileRequest
@@ -129,8 +152,12 @@ func (h *AuthHandler) updateProfile(c *gin.Context) {
 		bindError(c, err)
 		return
 	}
+	if middleware.Role(c) != string(model.RoleSeeker) && strings.TrimSpace(req.ResumeText) != "" {
+		Fail(c, http.StatusForbidden, 40300, "仅求职者可提交简历")
+		return
+	}
 	p, err := h.svc.UpdateProfile(c.Request.Context(), middleware.UserID(c),
-		strings.TrimSpace(req.Name), strings.TrimSpace(req.Phone), strings.TrimSpace(req.Bio), strings.TrimSpace(req.ResumeText))
+		req.Name, strings.TrimSpace(req.Phone), strings.TrimSpace(req.Bio), strings.TrimSpace(req.ResumeText))
 	if err != nil {
 		mapError(c, err, 50040, "保存资料失败")
 		return
@@ -141,17 +168,29 @@ func (h *AuthHandler) updateProfile(c *gin.Context) {
 
 // uploadResume
 // @Summary      上传并解析简历附件（.txt/.md/.pdf，最大 5MB）
+// @Description  仅求职者可用，解析后立即保存，简历正文最多 20000 字。
 // @Tags         认证
 // @Accept       multipart/form-data
 // @Produce      json
 // @Security     BearerAuth
 // @Param        file formData file true "简历文件"
-// @Success      200 {object} Envelope
+// @Success      200 {object} Envelope{data=service.ResumeUploadResult}
+// @Failure      400 {object} Envelope "简历文件或正文无效"
+// @Failure      401 {object} Envelope "未登录或令牌失效"
+// @Failure      403 {object} Envelope "账号已停用或非求职者"
+// @Failure      413 {object} Envelope "文件过大"
+// @Failure      429 {object} Envelope "请求过于频繁"
+// @Failure      503 {object} Envelope "账号校验暂时不可用"
 // @Router       /api/auth/resume/upload [post]
 func (h *AuthHandler) uploadResume(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, resume.MaxFileSize+1024*1024)
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			Fail(c, http.StatusRequestEntityTooLarge, 41341, "文件大小超过 5MB 限制")
+			return
+		}
 		Fail(c, http.StatusBadRequest, 40041, "请上传简历文件（表单字段名 file）")
 		return
 	}
@@ -170,6 +209,6 @@ func (h *AuthHandler) uploadResume(c *gin.Context) {
 		mapError(c, err, 50043, "保存简历文本失败")
 		return
 	}
-	recordAudit(c, h.audit, "resume.upload", "file="+header.Filename+" chars="+strconv.Itoa(result.Chars))
+	recordAudit(c, h.audit, "resume.upload", "chars="+strconv.Itoa(result.Chars))
 	OK(c, result)
 }

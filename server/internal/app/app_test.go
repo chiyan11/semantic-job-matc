@@ -2,51 +2,22 @@ package app_test
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 	"time"
-
-	"semantic-job-matc/server/internal/app"
-	"semantic-job-matc/server/internal/config"
 )
 
 func TestSemanticRecommendFlow(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set; skipping API integration test")
-	}
-	ctx := context.Background()
-	cfg := config.Config{
-		DatabaseURL:       dsn,
-		JWTSecret:         "integration-test-secret",
-		JWTExpireHours:    1,
-		EmbeddingProvider: "hash",
-		EmbeddingModel:    "hash-test-v1",
-		EmbeddingDim:      256,
-		CORSAllowOrigins:  []string{"http://localhost:5173"},
-	}
-	application, err := app.New(ctx, cfg)
-	if err != nil {
-		t.Fatalf("init app: %v", err)
-	}
-	defer application.Close()
+	application := testApplication(t)
 	router := application.Router()
 
 	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 	employerEmail := "employer-" + suffix + "@test.local"
 	seekerEmail := "seeker-" + suffix + "@test.local"
 	jobTitle := "推荐算法工程师-" + suffix
-
-	t.Cleanup(func() {
-		pool := application.Store().Pool
-		_, _ = pool.Exec(context.Background(), `DELETE FROM jobs WHERE title = $1`, jobTitle)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE email IN ($1, $2)`, employerEmail, seekerEmail)
-	})
 
 	doJSON := func(method, path, token string, body any) (int, map[string]any) {
 		var reader *bytes.Reader

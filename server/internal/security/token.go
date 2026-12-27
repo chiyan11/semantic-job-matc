@@ -10,11 +10,13 @@ import (
 	"semantic-job-matc/server/internal/model"
 )
 
+const issuer = "semantic-job-matc"
+
 // Claims is the JWT payload used by access tokens.
 type Claims struct {
-	UserID int64  `json:"uid"`
-	Role   string `json:"role"`
-	Email  string `json:"email"`
+	UserID       int64  `json:"uid"`
+	Role         string `json:"role"`
+	TokenVersion int64  `json:"ver"`
 	jwt.RegisteredClaims
 }
 
@@ -32,14 +34,16 @@ func NewTokenManager(secret string, expireHours int) *TokenManager {
 }
 
 func (m *TokenManager) Sign(u model.User) (string, error) {
+	now := time.Now()
 	claims := Claims{
-		UserID: u.ID,
-		Role:   u.Role,
-		Email:  u.Email,
+		UserID:       u.ID,
+		Role:         u.Role,
+		TokenVersion: u.TokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    issuer,
 			Subject:   strconv.FormatInt(u.ID, 10),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(m.expireHours) * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(time.Duration(m.expireHours) * time.Hour)),
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -48,13 +52,12 @@ func (m *TokenManager) Sign(u model.User) (string, error) {
 
 func (m *TokenManager) Parse(tokenStr string) (*Claims, error) {
 	claims := &Claims{}
-	token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (any, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, errors.New("unexpected signing method")
-		}
+	token, err := jwt.ParseWithClaims(tokenStr, claims, func(*jwt.Token) (any, error) {
 		return m.secret, nil
-	})
-	if err != nil || !token.Valid {
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		jwt.WithIssuer(issuer), jwt.WithExpirationRequired(), jwt.WithIssuedAt(), jwt.WithStrictDecoding())
+	if err != nil || !token.Valid || claims.IssuedAt == nil || claims.UserID <= 0 ||
+		claims.Subject != strconv.FormatInt(claims.UserID, 10) || claims.Role == "" || claims.TokenVersion < 0 {
 		return nil, errors.New("invalid or expired token")
 	}
 	return claims, nil

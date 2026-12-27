@@ -27,8 +27,8 @@ export interface AppRoute {
 
 export const appRoutes: AppRoute[] = [
   { path: '/', label: '职位查询', element: <JobsPage />, showInMenu: true },
-  { path: '/recommend', label: '语义推荐', element: <RecommendPage />, showInMenu: true },
-  { path: '/intents', label: '求职意向', element: <IntentsPage />, showInMenu: true },
+  { path: '/recommend', label: '语义推荐', element: <RecommendPage />, roles: ['seeker'], showInMenu: true },
+  { path: '/intents', label: '求职意向', element: <IntentsPage />, auth: true, showInMenu: true },
   { path: '/news', label: '就业指南', element: <NewsPage />, showInMenu: true },
   { path: '/job-fairs', label: '招聘会', element: <JobFairsPage />, showInMenu: true },
   { path: '/talents', label: '人才查询', element: <TalentsPage />, roles: ['employer', 'admin'], showInMenu: true },
@@ -37,11 +37,11 @@ export const appRoutes: AppRoute[] = [
   { path: '/login', label: '登录 / 注册', element: <LoginPage /> },
 ]
 
+export function canVisit(route: AppRoute, user: { role: Role } | null) {
+  if (route.roles) return Boolean(user && route.roles.includes(user.role))
+  return !route.auth || Boolean(user)
+}
+
 export function visibleMenuRoutes(user: { role: Role } | null): AppRoute[] {
-  return appRoutes.filter((route) => {
-    if (!route.showInMenu) return false
-    if (route.roles) return Boolean(user && route.roles.includes(user.role))
-    if (route.auth) return Boolean(user)
-    return true
-  })
+  return appRoutes.filter((route) => route.showInMenu && canVisit(route, user))
 }
