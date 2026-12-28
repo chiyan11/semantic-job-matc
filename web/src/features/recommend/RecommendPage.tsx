@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Form, Input, InputNumber, List, Space, Tag, Typography, message } from 'antd'
+import { Link } from 'react-router-dom'
 import { recommendJobs } from './api'
+import { isPlaceholderEmbeddingModel } from './presentation'
 import { fetchProfile } from '../auth/api'
 import { type Recommendation } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
@@ -14,7 +16,7 @@ export function RecommendPage() {
 
   const profileQuery = useQuery({ queryKey: ['profile'], queryFn: fetchProfile, enabled: Boolean(user) })
   const recommendMutation = useMutation({
-    mutationFn: recommendJobs,
+    mutationFn: (values: { resumeText: string; topK: number }) => recommendJobs(values),
   })
 
   if (!user) {
@@ -77,8 +79,23 @@ export function RecommendPage() {
       {recommendMutation.data && (
         <Card
           title={`推荐结果（${recommendMutation.data.total}）`}
-          extra={<Tag>模型：{recommendMutation.data.modelVersion}</Tag>}
+          extra={
+            <Space wrap>
+              <Tag>模型：{recommendMutation.data.modelVersion}</Tag>
+              {isPlaceholderEmbeddingModel(recommendMutation.data.modelVersion) && (
+                <Tag color="orange">hash 占位联调</Tag>
+              )}
+            </Space>
+          }
         >
+          {isPlaceholderEmbeddingModel(recommendMutation.data.modelVersion) && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message="当前使用 hash 占位向量联调，分数和排序仅用于验证流程，不代表真实语义匹配效果。"
+            />
+          )}
           <List<Recommendation>
             dataSource={recommendMutation.data.items}
             locale={{ emptyText: '暂无推荐结果，请确认职位向量已生成' }}
@@ -87,7 +104,9 @@ export function RecommendPage() {
                 <List.Item.Meta
                   title={
                     <Space wrap>
-                      <Text strong>{item.title}</Text>
+                      <Link to={`/jobs/${item.id}`}>
+                        <Text strong>{item.title}</Text>
+                      </Link>
                       <Tag color="blue">{item.company}</Tag>
                       {item.city && <Tag>{item.city}</Tag>}
                       <Tag color="green">相似度 {formatScore(item.score)}</Tag>
