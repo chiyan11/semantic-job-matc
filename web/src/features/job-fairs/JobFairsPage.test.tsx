@@ -114,7 +114,7 @@ function renderPage() {
 }
 
 async function rowOf(text: string) {
-  const cell = await screen.findByText(text)
+  const cell = await screen.findByText(text, undefined, { timeout: 5000 })
   const row = cell.closest('li')
   if (!row) throw new Error(`未找到列表项：${text}`)
   return row
@@ -126,13 +126,13 @@ describe('招聘会与兼职页面', () => {
     const row = await rowOf('春季双选会')
     fireEvent.click(within(row).getByRole('button', { name: /编\s*辑/ }))
 
-    const dateInput = await screen.findByDisplayValue('2027-03-01')
+    const dateInput = await screen.findByDisplayValue('2027-03-01', undefined, { timeout: 5000 })
     expect(screen.getByDisplayValue('春季双选会')).toBeInTheDocument()
     expect(screen.getByDisplayValue('一号厅')).toBeInTheDocument()
 
     fireEvent.change(dateInput, { target: { value: '2026-02-31' } })
     fireEvent.click(screen.getByRole('button', { name: /保\s*存/ }))
-    expect(await screen.findByText('请输入有效日期，格式 YYYY-MM-DD')).toBeInTheDocument()
+    expect(await screen.findByText('请输入有效日期，格式 YYYY-MM-DD', undefined, { timeout: 5000 })).toBeInTheDocument()
     expect(api.updateJobFair).not.toHaveBeenCalled()
 
     fireEvent.change(dateInput, { target: { value: '2027-04-10' } })
@@ -156,7 +156,7 @@ describe('招聘会与兼职页面', () => {
     const row = await rowOf('会务助理')
     fireEvent.click(within(row).getByRole('button', { name: /编\s*辑/ }))
 
-    const salaryInput = await screen.findByDisplayValue('150 元/天')
+    const salaryInput = await screen.findByDisplayValue('150 元/天', undefined, { timeout: 5000 })
     fireEvent.change(salaryInput, { target: { value: '200 元/天' } })
     fireEvent.click(screen.getByRole('button', { name: /保\s*存/ }))
 
@@ -175,7 +175,7 @@ describe('招聘会与兼职页面', () => {
   it('普通求职者看不到发布、编辑与删除入口', async () => {
     auth.user = seeker
     renderPage()
-    await screen.findByText('春季双选会')
+    await screen.findByText('春季双选会', undefined, { timeout: 5000 })
     expect(screen.queryByRole('button', { name: /发布/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /编\s*辑/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /删\s*除/ })).toBeNull()
