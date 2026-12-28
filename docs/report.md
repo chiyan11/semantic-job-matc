@@ -2,7 +2,7 @@
 
 > 版本补充见[平台验收记录](platform-acceptance.md)。当前候选版要求迁移至 00004。复现实验时按[发布说明](release.md)准备数据库。下文保留原报告基线和各成员当时的实测范围。
 
-整理：毛兆乾（D，文档与交付负责人） · 2026-12-28 · 依据仓库 `main` `ba3aa0f` 与 D 的 PR #4、PR #7
+整理：毛兆乾（D，文档与交付负责人） · 2026-12-28 · 依据仓库 `main` `25b5148`（PR #9、#10 合入后）与 D 的 PR #4、PR #7、PR #8；合入后全量回归记录见 [test-report.md](test-report.md) 第 5 节
 
 本文是 D03 的交付总稿：把需求规格、设计规格、实现说明、测试结论、实际贡献与答辩材料汇总到一处，细节以各专项文档为准——平台与接口契约见 [platform.md](platform.md)，业务接口与示例见 [business.md](business.md)，真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)，发布与验收见 [release.md](release.md)，看板与答辩安排见 [team.md](team.md)，测试明细见 [test-report.md](test-report.md)，使用说明见 [README.md](../README.md)。文中命令、路径、端口均为本机实测值；未验证的项在各节显式标注，不写成已完成。
 
@@ -42,10 +42,10 @@
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | 安全       | 口令哈希存储；JWT 鉴权；路由级角色校验；管理接口按完整表单 PUT，拒绝多余字段；停用账号拒绝访问并审计；上传类型与大小限制；生产模式关闭 Swagger | 已实现并有后端测试覆盖；细节见 [platform.md](platform.md)                                            |
 | 离线可用   | 不配置真实模型时也能完整跑通流程                                                                                                               | 默认 `EMBEDDING_PROVIDER=hash` 占位，README Q6 与答辩口径明确其局限                                  |
-| 数据一致性 | 只新增迁移不修改历史迁移；测试库 `jobmatc_test` 与开发库 `jobmatc` 分离；修改职位与旧向量失效同事务                                            | 已实现（00001–00003）；迁移由 A 维护                                                                 |
+| 数据一致性 | 只新增迁移不修改历史迁移；测试库 `jobmatc_test` 与开发库 `jobmatc` 分离；修改职位与旧向量失效同事务                                            | 已实现（00001–00004）；迁移由 A 维护                                                                 |
 | 可维护性   | 模块化单体，前后端分离目录；TYPE/接口类型集中定义                                                                                              | 见 [platform.md](platform.md)「模块关系与部署」                                                      |
-| 性能与体验 | 首屏可用、列表刷新及时；构建产物大小可接受                                                                                                     | 主包约 1.29 MB 触发 Vite 警告，已登记为 C03                                                          |
-| 可移植性   | Windows 本机可一键启动；容器化与 CI 可复现                                                                                                     | `一键启动.cmd`、`Dockerfile`、`docker-compose.yml`、CI 三 job；本机无 Docker 引擎未人工冷启动（O-1） |
+| 性能与体验 | 首屏可用、列表刷新及时；构建产物大小可接受                                                                                                     | C03 按路由拆包后主脚本 433.88 kB（gzip 141.55 kB），无 >500 kB 警告                                  |
+| 可移植性   | Windows 本机可一键启动；容器化与 CI 可复现                                                                                                     | `一键启动.cmd`、`Dockerfile`、`docker-compose.yml`、CI 三 job；Compose 已由 A 在候选环境冷启动，D 本机 Docker Desktop 因系统虚拟化功能未启用未装成（O-1） |
 
 ## 2. 设计规格
 
@@ -53,7 +53,7 @@
 
 - **形态**：B/S 单页应用 + 模块化单体后端。前端构建产物内嵌进 Go 二进制（`server/internal/webui/dist` 由 `embed` 打包），运行只启动一个 `server.exe`，浏览器访问 `http://localhost:18080/`；开发模式另起 Vite `5173` 代理 `/api` 与 `/healthz` 到 `18080`。
 - **后端**：Go + Gin；分层为 `handler → service → repository（postgres Store）`，`security` 负责口令与 JWT，`middleware` 负责鉴权、限流、CORS、安全响应头、审计，`embed` 提供 `hash` 与 `openai_compatible` 两种向量化，`resume` 负责文本与 PDF 提取，`webui` 负责静态资源内嵌。
-- **数据**：PostgreSQL 16 + pgvector；12 张表（`users`、`jobs`、`job_embeddings`、`favorites`、`job_intents`、`recruitment_invitations`、`news`、`job_fairs`、`part_time_jobs`、`audit_logs`、`available_jobs` 视图、`goose_db_version`）；`job_embeddings.embedding vector(256)` 配 HNSW 余弦索引，`model_version` 标记向量所属模型；迁移 00001–00003 由 `goose-db` 管理。
+- **数据**：PostgreSQL 16 + pgvector；12 张表（`users`、`jobs`、`job_embeddings`、`favorites`、`job_intents`、`recruitment_invitations`、`news`、`job_fairs`、`part_time_jobs`、`audit_logs`、`seeker_preferences`、`goose_db_version`）与 `available_jobs` 视图；`job_embeddings.embedding vector(256)` 配 HNSW 余弦索引，`model_version` 标记向量所属模型；迁移 00001–00004 由 `goose-db` 管理（00004 新增求职偏好表，默认私有）。
 - **前端**：React 18 + TypeScript + Vite + Ant Design + React Router + TanStack Query；`app/` 放路由与外壳，`shared/` 放 HTTP 封装、类型、登录态与错误兜底，`features/<模块>/` 放页面与 `api.ts`，页面私有文案与交互就近放置。
 
 详细关系图、对象与权限矩阵见 [platform.md](platform.md)，本文不重复。
@@ -93,10 +93,10 @@
 
 | 成员        | 主责实现                                                                                                                                                                | 证据                                                                                                                                                  |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A（李响）   | 后端底座、配置与优雅停机、00001–00003 迁移与视图、JWT/角色/停用、限流与安全头、审计、后台管理与统计、内容接口、发布包与 Windows 启动脚本                                | `server/internal/{security,middleware,service,repository}`、`server/migrations`、`docs/platform.md`、`docs/release.md`；PR #1、#6                     |
+| A（李响）   | 后端底座、配置与优雅停机、00001–00004 迁移与视图（00004 求职偏好）、JWT/角色/停用、限流与安全头、审计、后台管理与统计、内容接口、发布包与 Windows 启动脚本 | `server/internal/{security,middleware,service,repository}`、`server/migrations`、`docs/platform.md`、`docs/release.md`；PR #1、#6、#9 |
 | B（王浩然） | 单位公开详情、职位编辑与开闭（B01）、双向意向收发箱与处理（B02）、邀请统计；`hash`/`openai_compatible` 向量化、推荐 Top-K 与重建；真实模型评测（B04）；后端业务集成测试 | `handler/{jobs,intents}.go`、`server/internal/app/business_test.go`、`docs/business.md`、`docs/embedding-evaluation.md`、`server/eval/qwen.py`；PR #5 |
-| C（宋昊阳） | 前端工程配置、公共层（`shared/`、`app/`）、职位/推荐/意向/个人中心页面与公共组件                                                                                        | `web/src/app`、`web/src/shared`、`web/src/features/{jobs,recommend,intents,profile}`；截至本报告 C01/C02 未见合入 PR（O-4）                           |
-| D（毛兆乾） | 业务页面（就业指南、招聘会与兼职、人才查询、后台管理）、前端交互测试、部署与 CI 文件维护、README 与交付文档、测试与冒烟                                                 | 见 3.2 与 [test-report.md](test-report.md)；PR #4（已合入）、PR #7（已合入）                                                                          |
+| C（宋昊阳） | 前端工程配置与拆包、公共层（`shared/`、`app/`）、职位与单位详情、职位管理、求职/邀请收发箱、推荐页与个人中心 | `web/src/app`、`web/src/shared`、`web/src/features/{jobs,recommend,intents,profile}`、`vite.config.ts`；PR #10（已合入 `25b5148`） |
+| D（毛兆乾） | 业务页面（就业指南、招聘会与兼职、人才查询、后台管理）、前端交互测试、部署与 CI 文件维护、README 与交付文档、测试与冒烟、合入后全量接口回归 | 见 3.2 与 [test-report.md](test-report.md)；PR #4（已合入）、PR #7（已合入）、PR #8（已合入） |
 
 ### 3.2 D 负责页面的实现要点
 
@@ -110,28 +110,28 @@
 
 ### 3.3 测试与质量保障
 
-- 前端使用 Vitest + Testing Library，按页面写交互测试：mock `./api` 与 `useAuth`，以真实 Ant Design 表单/弹窗渲染，断言请求参数与缓存失效调用；已覆盖 D 负责的四个页面共 11 条，仓库合计 16 条（7 个文件）。
-- 后端使用 `go test`，接口集成测试在 `jobmatc_test` 中通过临时 schema 跑真实 PostgreSQL，含权限拒绝、并发处理、向量失效与重试等场景，常规构建 30 个顶层测试。
-- 接口冒烟在开发库 `jobmatc` 上进行，测后删除产生的记录并把内容/职位恢复原值；测试库与开发库物理分离。
+- 前端使用 Vitest + Testing Library，按页面写交互测试：mock `./api` 与 `useAuth`，以真实 Ant Design 表单/弹窗渲染，断言请求参数与缓存失效调用；D 负责的四个页面共 11 条，仓库合计 46 条（16 个文件），在 `main` `25b5148` 上全部通过。
+- 后端使用 `go test`，接口集成测试在 `jobmatc_test` 中通过临时 schema 跑真实 PostgreSQL，含权限拒绝、并发处理、向量失效与重试等场景，常规构建 32 个顶层测试；`go vet` 与 8 个含测试的包在 `main` `25b5148` 上复跑通过。
+- 接口回归在开发库 `jobmatc` 上进行：`main` `25b5148` 合入后执行 60 项检查（企业/职位/邀请交叉访问、申请与邀请状态流转与双方统计、后台与内容管理权限、推荐接口），全部符合预期，新发现缺陷 0 条；测试数据用 SQL 清理回种子状态，审计日志保留。
 - 详细结果、未验证项与风险见 [test-report.md](test-report.md)。
 
 ### 3.4 部署与工程配套
 
-- `Dockerfile` 多阶段构建（Node 构建前端 → Go 编译内嵌 → 运行镜像）；`docker-compose.yml` 定义 `db`（`pgvector/pgvector:pg16`）与应用服务，启动时先迁移；本机仅做配置维护与 CI 验证，未人工冷启动（O-1）。
+- `Dockerfile` 多阶段构建（Node 构建前端 → Go 编译内嵌 → 运行镜像）；`docker-compose.yml` 定义 `db`（`pgvector/pgvector:pg16`）与应用服务，启动时先迁移；A 已在候选环境完成独立项目空卷 `docker compose up --build --wait` 冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)），CI `integration` 通过；D 本机的 Docker Desktop 因 Windows 虚拟化功能未启用安装回滚，待补丁与重启后重装再跑本机冷启动（O-1）。
 - `.github/workflows/ci.yml`：`backend`（服务容器 pgvector、goose-db 迁移、`go vet`、`go test -race`、golangci-lint v2.16.0）、`frontend`（Node 22：`npm ci`、lint、test、build）、`integration`（`docker compose up --build --wait` 后校验 `/healthz` 与首页）。
 - `scripts/`：`db-start.sh`、`db-stop.sh`、`migrate.sh`、`build-web.sh` 为 Bash 脚本（Git Bash 运行）；`start-dev.ps1`、`release.ps1` 与根目录 `一键启动.cmd` 面向 Windows 自带 PowerShell；`goose` 命令统一以 `goose-db` 命名以避免与本机同名 AI 工具混淆。
 
 ## 4. 测试结论摘要
 
-| 项                                                                     | 结果                                                              |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 后端 `go vet ./...`、`go test -count=1 ./...`（测试库 `jobmatc_test`） | 通过（8 个包全部 `ok`，其余包无测试文件）                         |
-| 前端 `npm run lint`、`npm run test`、`npm run build`                   | 通过；16 条用例；构建成功并保留主包 >500 kB 提示                  |
-| CI（PR #4、PR #7）                                                     | frontend / backend / integration 均 success                       |
-| 接口冒烟（D01 后台 + 本轮邀请）                                        | 全部符合预期，数据已还原                                          |
-| D02 本机 Docker 冷启动                                                 | 未执行（无 Docker 引擎）；CI `integration` 作为容器启动的间接证据 |
-| B04 独立复验                                                           | 未执行（未搭建本地真实模型评测环境）；引用 B 的记录并注明限制     |
-| 浏览器端到端回归                                                       | 未执行（无 E2E 工具）；已登记为演示前人工检查项                   |
+| 项                                                                               | 结果                                                                                                                        |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 后端 `go vet ./...`、`go test -count=1 ./...`（测试库 `jobmatc_test`，`main` `25b5148`） | 通过（8 个含测试的包全部 `ok`，32 个顶层测试）                                                                              |
+| 前端 `npm run lint`、`npm run test`、`npm run build`（`main` `25b5148`）           | 通过；16 个测试文件 46 条用例；主脚本 433.88 kB（gzip 141.55 kB），无 >500 kB 警告                                          |
+| CI（PR #4、#7、#8、#9、#10）                                                     | 已合入；文档分支审查记录见 [test-report.md](test-report.md) 第 6 节                                                          |
+| 合入后全量接口回归（`main` `25b5148`，开发库 `jobmatc`）                          | 60 项检查全部符合预期（含 3 条脚本数据修正后重测），新发现缺陷 0；数据已清理回种子状态                                      |
+| D02 本机 Docker 冷启动                                                           | 未执行（Docker Desktop 因 Windows 虚拟化功能未启用安装回滚，待补丁与重启）；A 候选环境 Compose 冷启动与 CI `integration` 通过 |
+| B04 独立复验                                                                     | D 未独立执行（无本地模型权重与 onnxruntime）；A 已用 `Qwen3-Embedding-0.6B-q4-c25a394-256` 复核（Recall@3/MRR@3 1.00）        |
+| 浏览器端到端回归                                                                 | D 未执行（无 E2E 工具）；页面层由 46 条 Vitest 与 C 的无头 Chrome 7 步 + 切号记录覆盖                                          |
 
 ## 5. 实际贡献与资料来源
 
@@ -141,8 +141,8 @@
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | A（李响）   | 平台实现与发布候选包；流程文档与任务看板；Windows 一键启动与增量迁移脚本                                                                                                 | PR #1（`2ec7034`）、PR #2/#3、PR #6（`feat/windows-dev-start`，`ba3aa0f`）；PR #6 的成员归属按仓库维护记录推断，以看板为准 |
 | B（王浩然） | 单位与职位接口、双向意向与邀请、真实模型评测、业务集成测试、`docs/business.md`、`docs/embedding-evaluation.md`                                                           | PR #5（`2c1f8e8`，合并 `86dbb38`）                                                                                         |
-| C（宋昊阳） | 前端工程与核心页面（`jobs`、`recommend`、`intents`、`profile` 等）；截至本稿尚未见 C01/C02 的合入记录                                                                    | 待合入                                                                                                                     |
-| D（毛兆乾） | D01 后台编辑/账号恢复与资讯、招聘会、兼职编辑页面及 8 条交互测试、README 同步；人才页邀请与 3 条交互测试；测试报告、实验报告与答辩材料；本机环境搭建与后端/前端/接口复跑 | PR #4（`6d92efa`，合并 `73d9818`）、PR #7（`d05d6eb`，合并 `4d5661f`）；本文档所在 PR                                              |
+| C（宋昊阳） | 前端工程与核心页面（`jobs`、`recommend`、`intents`、`profile` 等）、按路由拆包与简历附件回填 | PR #10（`25b5148`） |
+| D（毛兆乾） | D01 后台编辑/账号恢复与资讯、招聘会、兼职编辑页面及 8 条交互测试、README 同步；人才页邀请与 3 条交互测试；测试报告、实验报告与答辩材料（PR #8）；`main` 合入后全量回归与文档更新（本分支 PR） | PR #4（`6d92efa`，合并 `73d9818`）、PR #7（`d05d6eb`，合并 `4d5661f`）、PR #8（`594e7e2`） |
 
 > 说明：Git 历史中的提交者昵称不直接对应真实姓名，上表按分支名称、任务编号与 PR 标题归属；未记入的工作（会议、出勤、工时）不在本表推断。
 
@@ -174,9 +174,9 @@ D 主讲业务页面（就业指南、招聘会与兼职、人才查询、后台
 | 6   | 业务闭环（B）           | 职位维护、双向意向/邀请及状态机、去重与 409                                          | [business.md](business.md) 时序示例                     |
 | 7   | 语义推荐与真实模型（B） | `hash` 仅占位；B04 异词/同词/无关对照与 Recall@K、MRR                                | [embedding-evaluation.md](embedding-evaluation.md) 表格 |
 | 8   | 业务页面（D）           | 后台编辑与账号恢复；资讯长文与分类；招聘会日期校验与「已结束」；人才页邀请只开放职位 | `/admin`、`/news`、`/job-fairs`、`/talents` 截图        |
-| 9   | 测试与质量（D）         | 后端 30 个顶层测试、前端 16 条、接口冒烟、CI 三 job                                  | [test-report.md](test-report.md) 第 2–5 节              |
-| 10  | 部署与复现（D）         | 本机便携 PG + 一键启动；Compose 与 CI；演示账号                                      | [release.md](release.md)、CI 运行截图                   |
-| 11  | 已知限制与风险          | Docker 本机未冷启动；B04 未独立复验；C 页面待合入；主包体积；B03 草案                | [test-report.md](test-report.md) 第 6 节                |
+| 9   | 测试与质量（D）         | 后端 32 个顶层测试与 8 包通过、前端 16 文件 46 条、合入后 60 项接口回归、CI 三 job  | [test-report.md](test-report.md) 第 2–6 节              |
+| 10  | 部署与复现（D）         | 本机便携 PG + 一键启动；Compose（A 候选环境冷启动）与 CI；演示账号                 | [release.md](release.md)、[platform-acceptance.md](platform-acceptance.md) |
+| 11  | 已知限制与风险          | Docker 本机未冷启动（补丁/重启待完成）；B04 D 未独立复验（A 已复核）；B03 接口未上线；招聘会无城市筛选 | [test-report.md](test-report.md) 第 7 节                |
 | 12  | 总结与分工致谢          | 各成员贡献与下一步                                                                   | 贡献表                                                  |
 
 > 说明：当前交付为 PPT 大纲与逐页要点；正式幻灯片在答辩前由 D 按本大纲排版（含上述截图），并随演示环境检查表一并彩排。
@@ -188,7 +188,7 @@ D 主讲业务页面（就业指南、招聘会与兼职、人才查询、后台
 3. 进入就业指南：切换「职场资讯 / 热点资讯」页签，展示长文换行完整；编辑一条资讯保存，列表、统计与审计日志同步刷新。
 4. 进入招聘会：展示不同城市标签、按日期降序与过去场次「已结束」；编辑一场招聘会，填入不存在的日期说明会被拦截。
 5. 退出，用 `employer@demo.local` 登录：人才查询点「邀请」，展示只可选本单位开放职位、无开放职位时按钮禁用；发送邀请后在「求职意向」或接口侧展示邀请记录；说明同一职位不可重复邀请，管理员与求职者调用邀请接口均为 403。
-6. 最后说明限制：本机无 Docker 引擎，冷启动由 CI `integration` 证明；默认 `hash` 推荐不作为语义效果，真实模型结果引用 B04 记录；未独立复验的项如实说明。
+6. 最后说明限制：本机 Docker Desktop 因系统虚拟化功能未启用未装成，Compose 冷启动由 A 的候选环境验收与 CI `integration` 证明；默认 `hash` 推荐不作为语义效果，真实模型结果引用 B 的评测与 A 的复核记录，D 未独立复跑；B03 求职偏好接口尚未上线；未验证的项如实说明。
 
 ## 7. 可复现样例
 
@@ -203,7 +203,7 @@ $pg = "C:\Users\Mzq\.local\pg16\pgsql\bin"
 & "$pg\pg_ctl.exe" -D "C:\Users\Mzq\.local\pg16\data" status      # server is running
 # 未运行时：& "$pg\pg_ctl.exe" -D "C:\Users\Mzq\.local\pg16\data" -l "C:\Users\Mzq\.local\pg16\server.log" start
 
-# 2) 迁移（开发库与测试库分别执行；版本 3）
+# 2) 迁移（开发库与测试库分别执行；当前版本 4）
 goose-db -env none -dir server\migrations postgres "postgres://postgres@localhost:5432/jobmatc?sslmode=disable" up
 goose-db -env none -dir server\migrations postgres "postgres://postgres@localhost:5432/jobmatc_test?sslmode=disable" up
 
@@ -248,9 +248,9 @@ Invoke-WebRequest -Uri "$base/jobs/6/invitations" -Method Post -ContentType "app
 
 | 交付物                                                       | 位置                                                                                    | 状态                                        |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 业务页面（后台管理、就业指南、招聘会与兼职、人才查询与邀请） | `web/src/features/{admin,news,job-fairs,talents}`                                       | D01 已合入；邀请功能 PR #7 已合入           |
-| 前端交互测试                                                 | 上述目录下 `*.test.tsx` 共 11 条                                                        | 已随分支提交                                |
-| 测试报告                                                     | [docs/test-report.md](test-report.md)                                                   | 本轮新增                                    |
-| 实验报告与答辩材料                                           | 本文                                                                                    | 本轮新增；PPT 待按大纲排版                  |
-| 部署与 CI 文件                                               | `Dockerfile`、`docker-compose.yml`、`.github/workflows/ci.yml`、`scripts/`              | 已存在并验证；本机未做 Docker 冷启动（O-1） |
-| 开放项                                                       | 本机 Docker 冷启动（D02）；B04 独立复验；C01/C02 合入后的页面回归；演示前人工浏览器检查 | 见 [test-report.md](test-report.md) 第 6 节 |
+| 业务页面（后台管理、就业指南、招聘会与兼职、人才查询与邀请） | `web/src/features/{admin,news,job-fairs,talents}`                                       | D01 已合入；邀请功能 PR #7 已合入                             |
+| 前端交互测试                                                 | 上述目录下 `*.test.tsx` 共 11 条（全仓 16 文件 46 条）                                   | 已随分支提交；`JobFairsPage.test.tsx` 超时微调已提交          |
+| 测试报告                                                     | [docs/test-report.md](test-report.md)                                                   | 已更新至 `main` `25b5148` 合入后复测结果                      |
+| 实验报告与答辩材料                                           | 本文                                                                                    | 已更新基线、测试摘要与开放项；正式 PPT 待答辩前按大纲排版     |
+| 部署与 CI 文件                                               | `Dockerfile`、`docker-compose.yml`、`.github/workflows/ci.yml`、`scripts/`              | 已存在；Compose 由 A 候选环境冷启动；本机未冷启动（O-1）      |
+| 开放项                                                       | D02 本机 Docker 冷启动；B04 D 独立复验；演示前页面人工走查；B03 接口未上线；O-5 城市筛选  | 见 [test-report.md](test-report.md) 第 7 节                   |
