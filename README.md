@@ -425,8 +425,8 @@ cd server && go build -o bin/server.exe ./cmd/server
 
 **已知限制（简要）**
 
-- 默认 Embedding 为离线占位。真实模型实验使用独立测试环境，数据库向量维度当前固定为 256。
+- 默认 Embedding 为离线占位，界面会显示「hash 占位联调」警告；真实模型 `Qwen3-Embedding-0.6B-q4-c25a394-256`（256 维、K=3）已完成 B 评测与 D 独立复验，语义 Recall@3/MRR@3 均为 1.00、关键词 0.25，仅限 7 条合成职位的小样本，不代表线上效果。
 - 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
-- PR #4、#7、#8、#9、#10 已合并（当前 `main` `25b5148`）。A 已在候选环境完成 Compose 冷启动和三角色关键路径验证；D 在 `main` `25b5148` 上完成后端/前端/60 项接口回归，页面人工走查与 D02 本机 Docker 冷启动仍待补，详见 [docs/test-report.md](docs/test-report.md) 第 5、7 节。
-- 职位管理、单位与职位详情、求职/邀请收发箱、推荐跳转已随 PR #10 合入；求职偏好（B03）已提供迁移 00004 与隐私约束，HTTP 接口尚未上线。
+- PR #4、#7、#8、#9、#10 已合并（基线 `main` `25b5148`）；本分支 `docs/d-post-merge-regression` 补充了合入后回归、真实模型独立复验、内嵌前端旧产物修复、三角色页面走查与独立库彩排（见 [docs/test-report.md](docs/test-report.md)、[docs/rehearsal-record.md](docs/rehearsal-record.md)、[docs/test-evidence.md](docs/test-evidence.md)）。D（本机）Docker Desktop 冷启动因 Windows 虚拟化功能未启用仍待补做，容器证据以 CI `integration` 与 A 的候选环境记录为准。
+- 职位管理、单位与职位详情、求职/邀请收发箱、推荐跳转已合入；招聘会页面以城市标签展示不同城市、按日期降序并标注已结束，暂未提供按城市筛选控件；求职偏好（B03）已有迁移 00004 与隐私约束，HTTP 接口尚未上线，页面未接入。
 - 前端共 16 个测试文件、46 条 Vitest 用例，覆盖公共层与全部页面（含 D 负责的就业指南、招聘会与兼职、后台管理、人才查询与邀请 11 条）。
