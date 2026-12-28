@@ -31,12 +31,12 @@
 | B01 · P0 | B → C | 接口已合入 | [单位和职位接口](business.md)。按 employer_id 限定编辑和开闭，修改与旧向量失效原子提交，失败可重试 |
 | B02 · P0 | B → C/D | 接口已合入 | [收发箱及状态](business.md)。双向独立去重、原子处理、归属校验、关闭后历史、邀请统计见[业务集成测试](../server/internal/app/business_test.go) |
 | B03 · P0 | A → B → C/D | 迁移本地通过，接口待实现 | [偏好数据契约](business.md)。B 补本人 GET/PUT/DELETE、人才和收藏查询及跨账号测试。C/D 待正式接口接入 |
-| B04 · P0 | B → A/D | 平台已复核小样本 | [真实模型评测记录](embedding-evaluation.md)。含异词、同词、无关、空文本和已关闭对照。D 尚未独立复验 |
+| B04 · P0 | B → A/D | 已由 D 独立复验 | [真实模型评测记录](embedding-evaluation.md)。含异词、同词、无关、空文本和已关闭对照；D 本机两轮复跑排名、指标与 B/A 一致，见文末「D 独立复核记录」 |
 | C01 · P0 | C | 职位与收发箱本地通过，偏好待 B03 | 职位详情与单位页、企业职位管理、双向收发箱及操作权限已接入前端，全量前端回归和无头 Chrome 页面回归通过；个人偏好依赖 B03 正式接口，尚未接入。见下方 C 本地验证记录 |
 | C02 · P0 | C | 本地通过，待评审 | 推荐卡片可定位职位，可选用本人简历；hash-v1 明确显示占位联调警告，真实模型不显示该警告。发布与编辑按 indexed 状态提示索引结果，不承诺必然成功。见 `recommend/RecommendPage.test.tsx` 与 C 本地验证记录 |
 | D01 · P0 | D | 已合入 | PR #4 后台编辑及账号恢复、PR #7 人才邀请。浏览器已验证企业选择职位并成功发送邀请 |
-| D02 · P1 | D，A 验收 | 平台已冷启动，待完整回归 | Compose、内嵌资源与三角色关键路径已在 A 环境实测。D 待前端剩余页面合入后补全过程及截图 |
-| D03 · P1 | D，全员供稿 | 整理稿已合入 | PR #8 含[实验报告与答辩大纲](report.md)和[测试报告](test-report.md)。按最终版本更新 PPT、截图和现场记录 |
+| D02 · P1 | D，A 验收 | 页面与独立库彩排完成，Docker 本机冷启动待补 | A 环境 Compose 冷启动通过；D 已完成内嵌前端重建、三角色页面走查与独立空库完整业务彩排并留存截图，本机 Docker 引擎仍待用户完成系统虚拟化启用后补做，见 [rehearsal-record.md](rehearsal-record.md) |
+| D03 · P1 | D，全员供稿 | 定稿文档与正式 PPT 已产出 | [实验报告](report.md)、[测试报告](test-report.md)、[设计图汇总](design-diagrams.md)、[证据索引](test-evidence.md)、[彩排记录](rehearsal-record.md)、[正式答辩 PPT](slides/答辩演示.pptx) |
 | C03 · P2 | C | 本地通过，待评审 | Vite 按路由拆包并拆分 React、数据层 vendor，主脚本由约 1.29 MB 降至 433.88 kB（gzip 141.55 kB），消除超过 500 kB 的构建提示；简历附件解析成功后立即回填并刷新资料与统计，明确提示已保存。见 `vite.config.ts`、`profile/ProfilePage.test.tsx` 与 C 本地验证记录 |
 
 ## 跨端交接与逻辑改进
@@ -82,6 +82,12 @@
 - 测后已用 SQL 清理回归数据（用户 4、职位 7/8、邀请 3/5/6、申请 1/3/4、对应向量），各业务表恢复种子计数；审计日志按只追加保留。证据与明细见 [test-report.md](test-report.md) 第 5 节。
 - 本轮未完成：D02 本机 Docker Desktop 冷启动（安装因 Windows 虚拟化功能未启用回滚，KB5043080 已装、KB5143579 已下载待装且需重启后再启用功能并重装 Docker Desktop；A 候选环境 Compose 冷启动已通过）；B04 真实模型 D 未独立复跑（引用 A 的 Qwen3-Embedding 复核记录）；页面层人工走查与截图待演示前补；B03 偏好接口仍未上线（O-7 不变）。
 - 本次回归产生的工作区改动（`JobFairsPage.test.tsx` 与 `docs/`）提交到 `docs/d-post-merge-regression` 并发起 PR，待队友评审后合入。
+- **后续补齐（同一分支）**：
+  - **B04 独立复验完成**：D 本机新建 Python 3.11.9 环境（NumPy 1.24.3、ONNX Runtime 1.20.1、tokenizers 0.21.4），下载 `Qwen3-Embedding-0.6B-q4-c25a394-256` 权重并校验 SHA-256，连续两轮 `TestQwenEvaluation`/`TestMetrics` 均 PASS（未跳过）：语义 Recall@3/MRR@3=1.00、关键词 0.25，排名与 B/A 一致；记录见 `embedding-evaluation.md` 文末与 `test-report.md` 第 6 节，O-2 关闭。
+  - **交付产物修复（E-3）**：`main` 上跟踪的内嵌前端 `server/internal/webui/dist` 仍是旧版单文件（1.29 MB，缺 PR #10 路由，导致 `/jobs/1` 空白）；按当前源码重建为 34 个分包资源（主脚本 433.88 kB）并重新编译 `server-d.exe`，页面恢复正常，改动随本分支提交。
+  - **页面回归与彩排**：用 playwright-core 驱动本机 Edge 无头模式完成开发库只读走查 19 步（约 57 s）与独立空库 `jobmatc_rehearsal` 重建后的完整业务流程彩排 30 步（78 s、30 张截图），覆盖求职者投递/接受邀请、企业发邀请/接受申请、管理员编辑资料/停用恢复/长文资讯/招聘会/审计/刷新保持，console error 与失败响应均为 0；详见 [rehearsal-record.md](rehearsal-record.md)，截图在 `docs/screenshots/`。彩排为脚本化执行，队友现场口头讲解仍需答辩前另行组织。
+  - **答辩材料定稿**：完成 [design-diagrams.md](design-diagrams.md)（7 类设计图与代码对照）、[test-evidence.md](test-evidence.md)（系统测试证据与缺陷 E-1~E-5）、更新 [report.md](report.md)，并制作正式答辩 PPT `docs/slides/答辩演示.pptx`。
+  - **仍未完成**：D02 本机 Docker Desktop 冷启动（系统需安装 KB5143579 并重启后启用 VirtualMachinePlatform；当前以 A 候选环境冷启动与 CI `integration` 为容器证据，O-1 保留）；B03 偏好接口未上线（O-7 保留）。
 
 ## 平台周报 · 截至 2026-12-28
 
