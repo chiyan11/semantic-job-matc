@@ -310,11 +310,12 @@ func (s *Store) GetStats(ctx context.Context) (model.Stats, error) {
 			(SELECT count(*) FROM jobs),
 			(SELECT count(*) FROM job_embeddings),
 			(SELECT count(*) FROM job_intents),
+			(SELECT count(*) FROM recruitment_invitations),
 			(SELECT count(*) FROM news),
 			(SELECT count(*) FROM job_fairs),
 			(SELECT count(*) FROM part_time_jobs),
 			(SELECT count(*) FROM favorites)`).
-		Scan(&st.Users, &st.Seekers, &st.Employers, &st.Jobs, &st.Embeddings, &st.Intents, &st.News, &st.JobFairs, &st.PartTime, &st.Favorites)
+		Scan(&st.Users, &st.Seekers, &st.Employers, &st.Jobs, &st.Embeddings, &st.Intents, &st.Invitations, &st.News, &st.JobFairs, &st.PartTime, &st.Favorites)
 	return st, mapErr(err)
 }
 
@@ -325,19 +326,21 @@ func (s *Store) GetMyStats(ctx context.Context, userID int64, role string) (mode
 		err := s.db.QueryRow(ctx, `
 			SELECT
 				(SELECT count(*) FROM job_intents WHERE seeker_id = $1),
+				(SELECT count(*) FROM recruitment_invitations WHERE seeker_id = $1),
 				(SELECT count(*) FROM favorites f JOIN available_jobs j ON j.id = f.target_id
 				 WHERE f.user_id = $1 AND f.target_type = 'job'),
 				(SELECT length(resume_text) FROM users WHERE id = $1)`,
-			userID).Scan(&st.IntentsSent, &st.Favorites, &st.ResumeChars)
+			userID).Scan(&st.IntentsSent, &st.InvitationsReceived, &st.Favorites, &st.ResumeChars)
 		return st, mapErr(err)
 	case "employer", "admin":
 		err := s.db.QueryRow(ctx, `
 			SELECT
 				(SELECT count(*) FROM jobs WHERE employer_id = $1),
 				(SELECT count(*) FROM job_intents i JOIN jobs j ON j.id = i.job_id WHERE j.employer_id = $1),
+				(SELECT count(*) FROM recruitment_invitations i JOIN jobs j ON j.id = i.job_id WHERE j.employer_id = $1),
 				(SELECT count(*) FROM favorites f JOIN users u ON u.id = f.target_id
 				 WHERE f.user_id = $1 AND f.target_type = 'talent' AND u.role = 'seeker' AND NOT u.disabled)`,
-			userID).Scan(&st.JobsPublished, &st.IntentsReceived, &st.Favorites)
+			userID).Scan(&st.JobsPublished, &st.IntentsReceived, &st.InvitationsSent, &st.Favorites)
 		return st, mapErr(err)
 	default:
 		return st, repository.ErrNotFound

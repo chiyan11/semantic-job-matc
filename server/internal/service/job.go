@@ -47,16 +47,44 @@ func (s *JobService) Get(ctx context.Context, id int64) (model.Job, error) {
 	return j, nil
 }
 
-// Create inserts a job and best-effort embeds it so it becomes searchable immediately.
-func (s *JobService) Create(ctx context.Context, employerID int64, title, company, city, description string) (model.Job, error) {
+func (s *JobService) Employer(ctx context.Context, id int64) (model.Employer, error) {
+	e, err := s.jobs.GetEmployer(ctx, id)
+	return e, mapRepoErr(err)
+}
+
+func (s *JobService) Mine(ctx context.Context, employerID int64) ([]model.ManagedJob, error) {
+	return s.jobs.ListOwnedJobs(ctx, employerID, s.emb.ModelVersion())
+}
+
+func (s *JobService) SetStatus(ctx context.Context, id, employerID int64, status string) error {
+	return mapRepoErr(s.jobs.SetJobStatus(ctx, id, employerID, status))
+}
+
+func (s *JobService) Create(ctx context.Context, employerID int64, title, company, city, description string) (model.ManagedJob, error) {
 	j, err := s.jobs.CreateJob(ctx, employerID, title, company, city, description)
 	if err != nil {
-		return model.Job{}, mapRepoErr(err)
+		return model.ManagedJob{}, mapRepoErr(err)
 	}
-	if err := s.embedJob(ctx, j); err != nil {
-		slog.Error("embed new job failed", "job_id", j.ID, "type", fmt.Sprintf("%T", err))
+	return s.indexSaved(ctx, model.ManagedJob{Job: j, Status: "open"}), nil
+}
+
+func (s *JobService) Update(ctx context.Context, job model.Job) (model.ManagedJob, error) {
+	j, err := s.jobs.UpdateJob(ctx, job, s.emb.ModelVersion())
+	if err != nil {
+		return model.ManagedJob{}, mapRepoErr(err)
 	}
-	return j, nil
+	return s.indexSaved(ctx, j), nil
+}
+
+func (s *JobService) indexSaved(ctx context.Context, j model.ManagedJob) model.ManagedJob {
+	if !j.Indexed {
+		err := s.embedJob(ctx, j.Job)
+		j.Indexed = err == nil
+		if err != nil {
+			slog.Error("embed saved job failed", "job_id", j.ID, "type", fmt.Sprintf("%T", err))
+		}
+	}
+	return j
 }
 
 type RecommendResult struct {
@@ -131,7 +159,7 @@ func (s *JobService) embedJob(ctx context.Context, j model.Job) error {
 	if err != nil {
 		return err
 	}
-	return s.jobs.UpsertJobEmbedding(ctx, j.ID, vecs[0], s.emb.ModelVersion())
+	return s.jobs.UpsertJobEmbedding(ctx, j, vecs[0], s.emb.ModelVersion())
 }
 
 func jobText(j model.Job) string {

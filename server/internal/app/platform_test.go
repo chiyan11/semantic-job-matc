@@ -24,6 +24,11 @@ import (
 // including on failures, and make sure the application pool closes before cleanup.
 func testApplication(t *testing.T) *app.App {
 	t.Helper()
+	return testApplicationWithModel(t, "hash", "hash-test-v1", "")
+}
+
+func testApplicationWithModel(t *testing.T, provider, model, base string) *app.App {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL not set; skipping PostgreSQL integration test")
@@ -61,7 +66,7 @@ func testApplication(t *testing.T) *app.App {
 	}
 	a, err := app.New(ctx, config.Config{
 		AppEnv: "development", DatabaseURL: u.String(), JWTSecret: "integration-test-secret",
-		JWTExpireHours: 1, EmbeddingProvider: "hash", EmbeddingModel: "hash-test-v1",
+		JWTExpireHours: 1, EmbeddingProvider: provider, EmbeddingModel: model, EmbeddingAPIBase: base,
 		EmbeddingDim: 256, CORSAllowOrigins: []string{"http://localhost:5173"},
 	})
 	if err != nil {

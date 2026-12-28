@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"semantic-job-matc/server/internal/middleware"
+	"semantic-job-matc/server/internal/model"
 	"semantic-job-matc/server/internal/service"
 )
 
@@ -28,7 +29,11 @@ func (h *JobHandler) Name() string { return "jobs" }
 func (h *JobHandler) RegisterRoutes(api *gin.RouterGroup, mw *middleware.Manager) {
 	api.GET("/jobs", h.listJobs)
 	api.GET("/jobs/:id", h.getJob)
+	api.GET("/employers/:id", h.getEmployer)
+	api.GET("/jobs/mine", mw.AuthRequired(), mw.RequireRole("employer", "admin"), h.myJobs)
 	api.POST("/jobs", mw.AuthRequired(), mw.RequireRole("employer", "admin"), h.createJob)
+	api.PUT("/jobs/:id", mw.AuthRequired(), mw.RequireRole("employer", "admin"), h.updateJob)
+	api.PUT("/jobs/:id/status", mw.AuthRequired(), mw.RequireRole("employer", "admin"), h.setJobStatus)
 	api.POST("/recommend", mw.AuthRequired(), mw.RequireRole("seeker"), mw.RateLimit(10, 20), h.recommend)
 }
 
@@ -37,6 +42,19 @@ type createJobRequest struct {
 	Company     string `json:"company" binding:"required,min=2,max=100"`
 	City        string `json:"city" binding:"max=50"`
 	Description string `json:"description" binding:"required,min=10,max=5000"`
+}
+
+func (req *createJobRequest) bind(c *gin.Context) bool {
+	return bindAdminJSON(c, req, &req.Title, &req.Company, &req.City, &req.Description)
+}
+
+type jobStatusRequest struct {
+	Status string `json:"status" binding:"required,oneof=open closed" enums:"open,closed"`
+}
+
+type managedJobList struct {
+	Items []model.ManagedJob `json:"items"`
+	Total int                `json:"total"`
 }
 
 type recommendRequest struct {
@@ -68,7 +86,8 @@ func (h *JobHandler) listJobs(c *gin.Context) {
 // @Tags         职位
 // @Produce      json
 // @Param        id path int true "职位 ID"
-// @Success      200 {object} Envelope
+// @Success      200 {object} Envelope{data=model.Job}
+// @Failure      400,404 {object} Envelope
 // @Router       /api/jobs/{id} [get]
 func (h *JobHandler) getJob(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -84,6 +103,42 @@ func (h *JobHandler) getJob(c *gin.Context) {
 	OK(c, j)
 }
 
+// @Summary      单位公开资料（仅启用的企业）
+// @Tags         职位
+// @Produce      json
+// @Param        id path int true "单位 ID"
+// @Success      200 {object} Envelope{data=model.Employer}
+// @Failure      400,404 {object} Envelope
+// @Router       /api/employers/{id} [get]
+func (h *JobHandler) getEmployer(c *gin.Context) {
+	id, ok := contentID(c, 40010, "单位")
+	if !ok {
+		return
+	}
+	e, err := h.svc.Employer(c.Request.Context(), id)
+	if err != nil {
+		mapError(c, err, 50013, "查询单位失败")
+		return
+	}
+	OK(c, e)
+}
+
+// @Summary      本人发布的所有职位，含已关闭职位和当前模型索引状态
+// @Tags         职位
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} Envelope{data=managedJobList}
+// @Failure      401,403 {object} Envelope
+// @Router       /api/jobs/mine [get]
+func (h *JobHandler) myJobs(c *gin.Context) {
+	items, err := h.svc.Mine(c.Request.Context(), middleware.UserID(c))
+	if err != nil {
+		mapError(c, err, 50014, "查询本单位职位失败")
+		return
+	}
+	OK(c, managedJobList{Items: items, Total: len(items)})
+}
+
 // createJob
 // @Summary      发布职位（企业/管理员）
 // @Tags         职位
@@ -91,26 +146,71 @@ func (h *JobHandler) getJob(c *gin.Context) {
 // @Produce      json
 // @Security     BearerAuth
 // @Param        body body createJobRequest true "职位信息"
-// @Success      201 {object} Envelope
+// @Success      201 {object} Envelope{data=model.ManagedJob}
+// @Failure      400,401,403 {object} Envelope
 // @Router       /api/jobs [post]
 func (h *JobHandler) createJob(c *gin.Context) {
 	var req createJobRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		bindError(c, err)
+	if !req.bind(c) {
 		return
 	}
-	title, company, description := strings.TrimSpace(req.Title), strings.TrimSpace(req.Company), strings.TrimSpace(req.Description)
-	if utf8.RuneCountInString(title) < 2 || utf8.RuneCountInString(company) < 2 || utf8.RuneCountInString(description) < 10 {
-		Fail(c, http.StatusBadRequest, 40011, "职位名称和公司至少 2 字，职位描述至少 10 字")
-		return
-	}
-	j, err := h.svc.Create(c.Request.Context(), middleware.UserID(c), title, company, strings.TrimSpace(req.City), description)
+	j, err := h.svc.Create(c.Request.Context(), middleware.UserID(c), req.Title, req.Company, req.City, req.Description)
 	if err != nil {
 		mapError(c, err, 50012, "创建职位失败")
 		return
 	}
 	recordAudit(c, h.audit, "job.create", "job_id="+strconv.FormatInt(j.ID, 10))
 	Created(c, j)
+}
+
+// @Summary      全量编辑本人职位，indexed=false 时可重试
+// @Tags         职位
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path int true "职位 ID"
+// @Param        body body createJobRequest true "职位信息"
+// @Success      200 {object} Envelope{data=model.ManagedJob}
+// @Failure      400,401,403,404 {object} Envelope
+// @Router       /api/jobs/{id} [put]
+func (h *JobHandler) updateJob(c *gin.Context) {
+	id, ok := contentID(c, 40010, "职位")
+	var req createJobRequest
+	if !ok || !req.bind(c) {
+		return
+	}
+	j, err := h.svc.Update(c.Request.Context(), model.Job{ID: id, EmployerID: middleware.UserID(c),
+		Title: req.Title, Company: req.Company, City: req.City, Description: req.Description})
+	if err != nil {
+		mapError(c, err, 50015, "更新职位失败")
+		return
+	}
+	recordAudit(c, h.audit, "job.update", "job_id="+strconv.FormatInt(id, 10))
+	OK(c, j)
+}
+
+// @Summary      关闭或重开本人发布的职位
+// @Tags         职位
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path int true "职位 ID"
+// @Param        body body jobStatusRequest true "职位状态"
+// @Success      200 {object} Envelope{data=statusResult}
+// @Failure      400,401,403,404 {object} Envelope
+// @Router       /api/jobs/{id}/status [put]
+func (h *JobHandler) setJobStatus(c *gin.Context) {
+	id, ok := contentID(c, 40010, "职位")
+	var req jobStatusRequest
+	if !ok || !bindAdminJSON(c, &req) {
+		return
+	}
+	if err := h.svc.SetStatus(c.Request.Context(), id, middleware.UserID(c), req.Status); err != nil {
+		mapError(c, err, 50016, "更新职位状态失败")
+		return
+	}
+	recordAudit(c, h.audit, "job.status", "job_id="+strconv.FormatInt(id, 10)+" status="+req.Status)
+	OK(c, statusResult{ID: id, Status: req.Status})
 }
 
 // recommend

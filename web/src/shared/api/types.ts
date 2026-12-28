@@ -18,6 +18,12 @@ export interface Profile extends ManagedProfile {
   resumeText: string
 }
 
+export interface Employer {
+  id: number
+  name: string
+  bio: string
+}
+
 export interface Job {
   id: number
   employerId: number
@@ -26,6 +32,11 @@ export interface Job {
   city: string
   description: string
   createdAt: string
+}
+
+export interface ManagedJob extends Job {
+  status: 'open' | 'closed'
+  indexed: boolean
 }
 
 export interface Recommendation extends Job {
@@ -40,7 +51,7 @@ export interface Intent {
   seekerId: number
   seekerName: string
   message: string
-  status: string
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn'
   createdAt: string
 }
 
@@ -102,6 +113,8 @@ export interface MyStats {
   favorites: number
   jobsPublished: number
   intentsReceived: number
+  invitationsSent?: number
+  invitationsReceived?: number
   resumeChars: number
 }
 
@@ -112,6 +125,7 @@ export interface AdminStats {
   jobs: number
   embeddings: number
   intents: number
+  invitations?: number
   news: number
   jobFairs: number
   partTimeJobs: number

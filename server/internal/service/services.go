@@ -21,7 +21,7 @@ func NewServices(repos repository.Repositories, emb embed.Embedder, tokens *secu
 	return &Services{
 		Auth:      NewAuthService(repos.Users, tokens),
 		Jobs:      NewJobService(repos.Jobs, emb),
-		Intents:   NewIntentService(repos.Jobs, repos.Intents),
+		Intents:   NewIntentService(repos.Intents),
 		Content:   NewContentService(repos.Content),
 		Favorites: NewFavoriteService(repos.Users, repos.Favorites),
 		Admin:     NewAdminService(repos.Users, repos.Stats, repos.Audit),
