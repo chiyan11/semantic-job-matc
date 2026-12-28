@@ -17,10 +17,11 @@ import {
   type UploadProps,
   message,
 } from 'antd'
+import { Link } from 'react-router-dom'
 import { fetchMyStats } from './api'
 import { fetchProfile, updateProfile, uploadResume } from '../auth/api'
 import { fetchFavorites, removeFavorite } from '../favorites/api'
-import { type SeekerProfile, type FavoriteJob } from '../../shared/api/types'
+import { type Profile, type SeekerProfile, type FavoriteJob } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
 
 const { Text } = Typography
@@ -65,7 +66,13 @@ export function ProfilePage() {
     mutationFn: uploadResume,
     onSuccess: (data) => {
       form.setFieldValue('resumeText', data.resumeText)
-      message.success(`已解析 ${data.filename}（${data.chars} 字），请点击“保存资料”`)
+      // 上传接口解析成功后已立即写入简历文本，先同步当前查询缓存，再刷新统计。
+      qc.setQueryData<Profile>(['profile'], (current) =>
+        current ? { ...current, resumeText: data.resumeText } : current,
+      )
+      qc.invalidateQueries({ queryKey: ['profile'] })
+      qc.invalidateQueries({ queryKey: ['my-stats'] })
+      message.success(`简历附件 ${data.filename} 已解析并保存（${data.chars} 字）`)
     },
     onError: (err: Error) => message.error(err.message),
   })
@@ -182,7 +189,9 @@ export function ProfilePage() {
                     <List.Item.Meta
                       title={
                         <Space wrap>
-                          <Text strong>{job.title}</Text>
+                          <Link to={`/jobs/${job.id}`}>
+                            <Text strong>{job.title}</Text>
+                          </Link>
                           <Tag color="blue">{job.company}</Tag>
                           {job.city && <Tag>{job.city}</Tag>}
                         </Space>

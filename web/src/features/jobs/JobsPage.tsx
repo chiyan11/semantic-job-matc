@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Card, Form, Input, List, Modal, Space, Tag, Typography, message } from 'antd'
-import { fetchJobs, createJob } from './api'
-import { createIntent } from '../intents/api'
+import { Alert, Button, Card, Input, List, Space, Tag, Typography, message } from 'antd'
+import { Link } from 'react-router-dom'
+import { fetchJobs } from './api'
+import { JobFormModal } from './JobFormModal'
+import { ApplyIntentModal } from '../intents/ApplyIntentModal'
 import { fetchFavorites, addFavorite, removeFavorite } from '../favorites/api'
-import { type FavoriteJob } from '../../shared/api/types'
+import { type FavoriteJob, type Job } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
 
 const { Title, Text } = Typography
@@ -13,27 +15,10 @@ export function JobsPage() {
   const { user } = useAuth()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
-  const [form] = Form.useForm<{ title: string; company: string; city: string; description: string }>()
+  const [intentJob, setIntentJob] = useState<Job | null>(null)
   const qc = useQueryClient()
 
   const jobsQuery = useQuery({ queryKey: ['jobs', q], queryFn: () => fetchJobs(q) })
-
-  const createJobMutation = useMutation({
-    mutationFn: createJob,
-    onSuccess: () => {
-      message.success('职位发布成功，已生成向量索引')
-      setOpen(false)
-      form.resetFields()
-      qc.invalidateQueries({ queryKey: ['jobs'] })
-    },
-    onError: (err: Error) => message.error(err.message),
-  })
-
-  const intentMutation = useMutation({
-    mutationFn: (jobId: number) => createIntent(jobId, '希望应聘该职位'),
-    onSuccess: () => message.success('求职意向已发送'),
-    onError: (err: Error) => message.error(err.message),
-  })
 
   const favoritesQuery = useQuery({
     queryKey: ['favorites', 'job'],
@@ -52,6 +37,7 @@ export function JobsPage() {
     onSuccess: (_data, variables) => {
       message.success(variables.favorited ? '已取消收藏' : '已收藏职位')
       qc.invalidateQueries({ queryKey: ['favorites', 'job'] })
+      qc.invalidateQueries({ queryKey: ['my-stats'] })
     },
     onError: (err: Error) => message.error(err.message),
   })
@@ -104,8 +90,7 @@ export function JobsPage() {
                         key="intent"
                         size="small"
                         type="primary"
-                        loading={intentMutation.isPending}
-                        onClick={() => intentMutation.mutate(job.id)}
+                        onClick={() => setIntentJob(job)}
                       >
                         发送求职意向
                       </Button>,
@@ -116,7 +101,9 @@ export function JobsPage() {
               <List.Item.Meta
                 title={
                   <Space wrap>
-                    <Text strong>{job.title}</Text>
+                    <Link to={`/jobs/${job.id}`}>
+                      <Text strong>{job.title}</Text>
+                    </Link>
                     <Tag color="blue">{job.company}</Tag>
                     {job.city && <Tag>{job.city}</Tag>}
                   </Space>
@@ -128,33 +115,8 @@ export function JobsPage() {
         />
       </Card>
 
-      <Modal
-        title="发布职位"
-        open={open}
-        onCancel={() => setOpen(false)}
-        onOk={() => form.submit()}
-        confirmLoading={createJobMutation.isPending}
-        destroyOnClose
-      >
-        <Form form={form} layout="vertical" onFinish={(values) => createJobMutation.mutate(values)}>
-          <Form.Item name="title" label="职位名称" rules={[{ required: true, min: 2, message: '请输入职位名称' }]}>
-            <Input placeholder="例如：推荐算法工程师" />
-          </Form.Item>
-          <Form.Item name="company" label="公司名称" rules={[{ required: true, min: 2, message: '请输入公司名称' }]}>
-            <Input placeholder="例如：星云科技" />
-          </Form.Item>
-          <Form.Item name="city" label="城市">
-            <Input placeholder="例如：北京" />
-          </Form.Item>
-          <Form.Item
-            name="description"
-            label="职位描述"
-            rules={[{ required: true, min: 10, message: '职位描述至少 10 个字符' }]}
-          >
-            <Input.TextArea rows={4} placeholder="描述岗位职责、技能要求等，将用于生成语义向量" />
-          </Form.Item>
-        </Form>
-      </Modal>
+      {open && <JobFormModal onClose={() => setOpen(false)} />}
+      {intentJob && <ApplyIntentModal job={intentJob} onClose={() => setIntentJob(null)} />}
     </Space>
   )
 }
