@@ -426,5 +426,5 @@ cd server && go build -o bin/server.exe ./cmd/server
 
 - 默认 Embedding 为离线占位，真实语义推荐效果需接入真实模型后评测；数据库向量维度当前固定为 256。
 - 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
-- Docker、GitHub Actions CI 文件已提供但未在本机实际运行验证。
+- Docker Compose 未在本机人工冷启动（本机无 Docker 引擎）；GitHub Actions CI（backend、frontend、integration）已在 PR #4、PR #7 上实际运行并通过，其中 integration 在托管 runner 上用 `docker compose up --build --wait` 校验了健康接口与首页。容器内三角色页面回归仍待补做。
 - 企业邀约、双方处理意向、职位维护、单位详情待完成。前端已有工具、路由、认证组件测试，以及就业指南、招聘会/兼职、后台管理三个页面的交互测试；完整浏览器回归由 D 组织。
