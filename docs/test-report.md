@@ -1,6 +1,6 @@
 # 测试报告
 
-维护人：毛兆乾（D） · 2026-12-28 · 代码基线：`main` `ba3aa0f` 与本轮 D 分支改动（PR #4 已合入、PR #7 待合入）
+维护人：毛兆乾（D） · 2026-12-28 · 代码基线：`main` `ba3aa0f` 与本轮 D 分支改动（PR #4 已合入、PR #7 已合入 `4d5661f`）
 
 本报告只记录本机实际执行过的检查与结果；未执行的项在「未验证项与风险」中单独列出，不视为通过。后端检查与接口冒烟由 D 在 Windows 本机复跑，成员 B 的评测与接口测试记录见 [embedding-evaluation.md](embedding-evaluation.md) 与 [business.md](business.md)。
 
@@ -111,7 +111,7 @@ npm run build
 | #4（D01 后台编辑，D）            | `feat/member-d-admin-editing`      | 已合并（`73d9818`）；frontend、backend、integration 均 success                   |
 | #5（B01–B04，B）                 | `feat/member-b-business-recommend` | 已合并（`86dbb38`）；合入前由 A 评审                                             |
 | #6（Windows 一键启动与增量迁移） | `feat/windows-dev-start`           | 已合并（`ba3aa0f`）                                                              |
-| #7（人才页邀请，D）              | `feat/member-d-talents-invite`     | 截至本报告：frontend success、backend success、integration success；等待评审合并 |
+| #7（人才页邀请，D）              | `feat/member-d-talents-invite`     | frontend、backend、integration 均通过，已合并（`4d5661f`） |
 
 > `integration` job 在 GitHub 托管 runner 上以 Docker 引擎执行了 `docker compose up --build --wait` 并校验健康接口与首页，属于容器冷启动的 CI 证据；本机没有 Docker 引擎，无法做本机人工核对（见第 6 节）。
 
@@ -132,5 +132,5 @@ npm run build
 - 看板要求 3（就业指南长文完整可读、分类筛选、修改后刷新）：页面正文以 `white-space: pre-wrap` 完整显示，分类页签「全部 / 职场资讯 / 热点资讯」按后端 `category` 查询，管理员编辑保存后失效 `['news']`、`['admin-stats']`、`['admin-audit']`；由 `NewsPage.test.tsx` 2 条用例与 D01 冒烟覆盖。通过。
 - 看板要求 4（招聘会不同城市、日期排序、过去场次提示）：见 O-5。展示与排序、过去提示通过；城市筛选未提供。
 - 看板要求 5（刷新后保持、普通角色无法写入）：后台编辑、停用/恢复、内容编辑均走真实接口，刷新后重新查询列表与统计；普通角色页面无写入口，后端对非管理员写操作返回 403；由 `AdminPage`/`JobFairsPage` 测试与 D01 冒烟覆盖。通过。
-- 看板要求 2 中 D 负责的「人才页邀请」：页面只列本单位开放职位、附言校验、成功后刷新；接口冒烟 201/403/409/400/404 全部符合预期。功能通过，等待 PR #7 评审合入。
+- 看板要求 2 中 D 负责的「人才页邀请」：页面只列本单位开放职位、附言校验、成功后刷新；接口冒烟 201/403/409/400/404 全部符合预期。功能通过，PR #7 已合入 `main`（`4d5661f`）。
 - 看板要求 6：见 O-2，未独立复验，按 B 的记录引用并明确限制。

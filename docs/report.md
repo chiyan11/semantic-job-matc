@@ -94,7 +94,7 @@
 | A（李响）   | 后端底座、配置与优雅停机、00001–00003 迁移与视图、JWT/角色/停用、限流与安全头、审计、后台管理与统计、内容接口、发布包与 Windows 启动脚本                                | `server/internal/{security,middleware,service,repository}`、`server/migrations`、`docs/platform.md`、`docs/release.md`；PR #1、#6                     |
 | B（王浩然） | 单位公开详情、职位编辑与开闭（B01）、双向意向收发箱与处理（B02）、邀请统计；`hash`/`openai_compatible` 向量化、推荐 Top-K 与重建；真实模型评测（B04）；后端业务集成测试 | `handler/{jobs,intents}.go`、`server/internal/app/business_test.go`、`docs/business.md`、`docs/embedding-evaluation.md`、`server/eval/qwen.py`；PR #5 |
 | C（宋昊阳） | 前端工程配置、公共层（`shared/`、`app/`）、职位/推荐/意向/个人中心页面与公共组件                                                                                        | `web/src/app`、`web/src/shared`、`web/src/features/{jobs,recommend,intents,profile}`；截至本报告 C01/C02 未见合入 PR（O-4）                           |
-| D（毛兆乾） | 业务页面（就业指南、招聘会与兼职、人才查询、后台管理）、前端交互测试、部署与 CI 文件维护、README 与交付文档、测试与冒烟                                                 | 见 3.2 与 [test-report.md](test-report.md)；PR #4（已合入）、PR #7（待评审）                                                                          |
+| D（毛兆乾） | 业务页面（就业指南、招聘会与兼职、人才查询、后台管理）、前端交互测试、部署与 CI 文件维护、README 与交付文档、测试与冒烟                                                 | 见 3.2 与 [test-report.md](test-report.md)；PR #4（已合入）、PR #7（已合入）                                                                          |
 
 ### 3.2 D 负责页面的实现要点
 
@@ -140,7 +140,7 @@
 | A（李响）   | 平台实现与发布候选包；流程文档与任务看板；Windows 一键启动与增量迁移脚本                                                                                                 | PR #1（`2ec7034`）、PR #2/#3、PR #6（`feat/windows-dev-start`，`ba3aa0f`）；PR #6 的成员归属按仓库维护记录推断，以看板为准 |
 | B（王浩然） | 单位与职位接口、双向意向与邀请、真实模型评测、业务集成测试、`docs/business.md`、`docs/embedding-evaluation.md`                                                           | PR #5（`2c1f8e8`，合并 `86dbb38`）                                                                                         |
 | C（宋昊阳） | 前端工程与核心页面（`jobs`、`recommend`、`intents`、`profile` 等）；截至本稿尚未见 C01/C02 的合入记录                                                                    | 待合入                                                                                                                     |
-| D（毛兆乾） | D01 后台编辑/账号恢复与资讯、招聘会、兼职编辑页面及 8 条交互测试、README 同步；人才页邀请与 3 条交互测试；测试报告、实验报告与答辩材料；本机环境搭建与后端/前端/接口复跑 | PR #4（`6d92efa`，合并 `73d9818`）、PR #7（`d05d6eb`，待评审）；本文档所在 PR                                              |
+| D（毛兆乾） | D01 后台编辑/账号恢复与资讯、招聘会、兼职编辑页面及 8 条交互测试、README 同步；人才页邀请与 3 条交互测试；测试报告、实验报告与答辩材料；本机环境搭建与后端/前端/接口复跑 | PR #4（`6d92efa`，合并 `73d9818`）、PR #7（`d05d6eb`，合并 `4d5661f`）；本文档所在 PR                                              |
 
 > 说明：Git 历史中的提交者昵称不直接对应真实姓名，上表按分支名称、任务编号与 PR 标题归属；未记入的工作（会议、出勤、工时）不在本表推断。
 
@@ -246,7 +246,7 @@ Invoke-WebRequest -Uri "$base/jobs/6/invitations" -Method Post -ContentType "app
 
 | 交付物                                                       | 位置                                                                                    | 状态                                        |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------- |
-| 业务页面（后台管理、就业指南、招聘会与兼职、人才查询与邀请） | `web/src/features/{admin,news,job-fairs,talents}`                                       | D01 已合入；邀请功能 PR #7 待评审           |
+| 业务页面（后台管理、就业指南、招聘会与兼职、人才查询与邀请） | `web/src/features/{admin,news,job-fairs,talents}`                                       | D01 已合入；邀请功能 PR #7 已合入           |
 | 前端交互测试                                                 | 上述目录下 `*.test.tsx` 共 11 条                                                        | 已随分支提交                                |
 | 测试报告                                                     | [docs/test-report.md](test-report.md)                                                   | 本轮新增                                    |
 | 实验报告与答辩材料                                           | 本文                                                                                    | 本轮新增；PPT 待按大纲排版                  |
