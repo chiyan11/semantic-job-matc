@@ -9,6 +9,7 @@ var (
 	ErrUserDisabled       = errors.New("service: user disabled")
 	ErrNotFound           = errors.New("service: not found")
 	ErrConflict           = errors.New("service: conflict")
+	ErrIntentForbidden    = errors.New("service: intent action forbidden")
 	ErrEmbeddingFailed    = errors.New("service: embedding failed")
 	ErrInvalidToken       = errors.New("service: invalid token")
 )

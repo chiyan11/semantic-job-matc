@@ -55,6 +55,8 @@ func mapError(c *gin.Context, err error, fallbackCode int, fallbackMessage strin
 		Fail(c, http.StatusUnauthorized, 40101, "邮箱或密码错误")
 	case errors.Is(err, service.ErrUserDisabled):
 		Fail(c, http.StatusForbidden, 40301, "账号已被停用，请联系管理员")
+	case errors.Is(err, service.ErrIntentForbidden):
+		Fail(c, http.StatusForbidden, 40300, "仅发送方可撤回，仅接收方可接受或拒绝")
 	case errors.Is(err, service.ErrNotFound):
 		Fail(c, http.StatusNotFound, 40400, "资源不存在")
 	case errors.Is(err, service.ErrConflict):

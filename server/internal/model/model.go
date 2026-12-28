@@ -46,6 +46,12 @@ type SeekerProfile struct {
 	CreatedAt  time.Time `json:"createdAt"`
 }
 
+type Employer struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Bio  string `json:"bio"`
+}
+
 type Job struct {
 	ID          int64     `json:"id"`
 	EmployerID  int64     `json:"employerId"`
@@ -54,6 +60,12 @@ type Job struct {
 	City        string    `json:"city"`
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"createdAt"`
+}
+
+type ManagedJob struct {
+	Job
+	Status  string `json:"status" enums:"open,closed"`
+	Indexed bool   `json:"indexed"`
 }
 
 type Recommendation struct {
@@ -69,7 +81,7 @@ type Intent struct {
 	SeekerID  int64     `json:"seekerId"`
 	Seeker    string    `json:"seekerName"`
 	Message   string    `json:"message"`
-	Status    string    `json:"status"`
+	Status    string    `json:"status" enums:"pending,accepted,rejected,withdrawn"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -118,22 +130,25 @@ type AuditLog struct {
 }
 
 type Stats struct {
-	Users      int `json:"users"`
-	Seekers    int `json:"seekers"`
-	Employers  int `json:"employers"`
-	Jobs       int `json:"jobs"`
-	Embeddings int `json:"embeddings"`
-	Intents    int `json:"intents"`
-	News       int `json:"news"`
-	JobFairs   int `json:"jobFairs"`
-	PartTime   int `json:"partTimeJobs"`
-	Favorites  int `json:"favorites"`
+	Users       int `json:"users"`
+	Seekers     int `json:"seekers"`
+	Employers   int `json:"employers"`
+	Jobs        int `json:"jobs"`
+	Embeddings  int `json:"embeddings"`
+	Intents     int `json:"intents"`
+	Invitations int `json:"invitations"`
+	News        int `json:"news"`
+	JobFairs    int `json:"jobFairs"`
+	PartTime    int `json:"partTimeJobs"`
+	Favorites   int `json:"favorites"`
 }
 
 type MyStats struct {
-	IntentsSent     int `json:"intentsSent"`
-	Favorites       int `json:"favorites"`
-	JobsPublished   int `json:"jobsPublished"`
-	IntentsReceived int `json:"intentsReceived"`
-	ResumeChars     int `json:"resumeChars"`
+	IntentsSent         int `json:"intentsSent"`
+	Favorites           int `json:"favorites"`
+	JobsPublished       int `json:"jobsPublished"`
+	IntentsReceived     int `json:"intentsReceived"`
+	InvitationsSent     int `json:"invitationsSent"`
+	InvitationsReceived int `json:"invitationsReceived"`
+	ResumeChars         int `json:"resumeChars"`
 }

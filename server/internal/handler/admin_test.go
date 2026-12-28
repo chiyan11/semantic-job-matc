@@ -53,8 +53,8 @@ func (s *adminStore) ListAllJobs(context.Context) ([]model.Job, error) {
 	return []model.Job{{ID: 1, Title: "正常写入"}, {ID: 2, Title: "写入失败"}}, nil
 }
 
-func (s *adminStore) UpsertJobEmbedding(_ context.Context, id int64, _ []float32, _ string) error {
-	if id == 2 {
+func (s *adminStore) UpsertJobEmbedding(_ context.Context, job model.Job, _ []float32, _ string) error {
+	if job.ID == 2 {
 		return errors.New("simulated write failure")
 	}
 	return nil

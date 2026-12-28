@@ -39,6 +39,16 @@ definitions:
         maxLength: 500
         type: string
     type: object
+  handler.createInvitationRequest:
+    properties:
+      message:
+        maxLength: 500
+        type: string
+      seekerId:
+        type: integer
+    required:
+    - seekerId
+    type: object
   handler.createJobRequest:
     properties:
       city:
@@ -82,6 +92,26 @@ definitions:
     - targetId
     - targetType
     type: object
+  handler.intentList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.Intent'
+        type: array
+      total:
+        type: integer
+    type: object
+  handler.intentStatusRequest:
+    properties:
+      status:
+        enum:
+        - accepted
+        - rejected
+        - withdrawn
+        type: string
+    required:
+    - status
+    type: object
   handler.jobFairList:
     properties:
       items:
@@ -112,6 +142,16 @@ definitions:
     - eventDate
     - title
     type: object
+  handler.jobStatusRequest:
+    properties:
+      status:
+        enum:
+        - open
+        - closed
+        type: string
+    required:
+    - status
+    type: object
   handler.loginRequest:
     properties:
       email:
@@ -122,6 +162,15 @@ definitions:
     required:
     - email
     - password
+    type: object
+  handler.managedJobList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.ManagedJob'
+        type: array
+      total:
+        type: integer
     type: object
   handler.managedProfileRequest:
     properties:
@@ -235,6 +284,13 @@ definitions:
     - password
     - role
     type: object
+  handler.statusResult:
+    properties:
+      id:
+        type: integer
+      status:
+        type: string
+    type: object
   handler.updateProfileRequest:
     properties:
       bio:
@@ -268,6 +324,58 @@ definitions:
       userName:
         type: string
     type: object
+  model.Employer:
+    properties:
+      bio:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+  model.Intent:
+    properties:
+      company:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      jobId:
+        type: integer
+      jobTitle:
+        type: string
+      message:
+        type: string
+      seekerId:
+        type: integer
+      seekerName:
+        type: string
+      status:
+        enum:
+        - pending
+        - accepted
+        - rejected
+        - withdrawn
+        type: string
+    type: object
+  model.Job:
+    properties:
+      city:
+        type: string
+      company:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      employerId:
+        type: integer
+      id:
+        type: integer
+      title:
+        type: string
+    type: object
   model.JobFair:
     properties:
       city:
@@ -283,6 +391,30 @@ definitions:
       title:
         type: string
       venue:
+        type: string
+    type: object
+  model.ManagedJob:
+    properties:
+      city:
+        type: string
+      company:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      employerId:
+        type: integer
+      id:
+        type: integer
+      indexed:
+        type: boolean
+      status:
+        enum:
+        - open
+        - closed
+        type: string
+      title:
         type: string
     type: object
   model.ManagedProfile:
@@ -311,6 +443,10 @@ definitions:
       intentsReceived:
         type: integer
       intentsSent:
+        type: integer
+      invitationsReceived:
+        type: integer
+      invitationsSent:
         type: integer
       jobsPublished:
         type: integer
@@ -400,6 +536,8 @@ definitions:
       favorites:
         type: integer
       intents:
+        type: integer
+      invitations:
         type: integer
       jobFairs:
         type: integer
@@ -919,6 +1057,37 @@ paths:
       summary: 上传并解析简历附件（.txt/.md/.pdf，最大 5MB）
       tags:
       - 认证
+  /api/employers/{id}:
+    get:
+      parameters:
+      - description: 单位 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Employer'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      summary: 单位公开资料（仅启用的企业）
+      tags:
+      - 职位
   /api/favorites:
     get:
       parameters:
@@ -993,10 +1162,156 @@ paths:
         "200":
           description: OK
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.intentList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
-      summary: 查看求职 / 招聘意向
+      summary: 查看本人发出或本单位收到的申请，管理员查看最近 200 条
+      tags:
+      - 求职意向
+  /api/intents/{id}/status:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 申请 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 目标状态
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.intentStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.statusResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 求职者撤回申请，发布企业接受或拒绝
+      tags:
+      - 求职意向
+  /api/invitations:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.intentList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 查看本单位发出或本人收到的邀请
+      tags:
+      - 求职意向
+  /api/invitations/{id}/status:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 邀请 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 目标状态
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.intentStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.statusResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 发布企业撤回邀请，求职者接受或拒绝
       tags:
       - 求职意向
   /api/job-fairs:
@@ -1160,6 +1475,23 @@ paths:
         "201":
           description: Created
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ManagedJob'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
@@ -1180,8 +1512,69 @@ paths:
         "200":
           description: OK
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Job'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
             $ref: '#/definitions/handler.Envelope'
       summary: 职位详情
+      tags:
+      - 职位
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 职位 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 职位信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createJobRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ManagedJob'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 全量编辑本人职位，indexed=false 时可重试
       tags:
       - 职位
   /api/jobs/{id}/intents:
@@ -1206,12 +1599,166 @@ paths:
         "201":
           description: Created
           schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Intent'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "409":
+          description: Conflict
+          schema:
             $ref: '#/definitions/handler.Envelope'
       security:
       - BearerAuth: []
       summary: 发送求职意向（求职者）
       tags:
       - 求职意向
+  /api/jobs/{id}/invitations:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 职位 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 求职者和附言
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createInvitationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Intent'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 企业通过自己的有效职位邀请在用求职者
+      tags:
+      - 求职意向
+  /api/jobs/{id}/status:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 职位 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 职位状态
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.jobStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.statusResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 关闭或重开本人发布的职位
+      tags:
+      - 职位
+  /api/jobs/mine:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.managedJobList'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 本人发布的所有职位，含已关闭职位和当前模型索引状态
+      tags:
+      - 职位
   /api/news:
     get:
       parameters:

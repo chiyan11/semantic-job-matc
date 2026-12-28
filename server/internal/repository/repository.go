@@ -43,16 +43,22 @@ type JobRepository interface {
 	CountJobs(ctx context.Context) (int, error)
 	CreateJob(ctx context.Context, employerID int64, title, company, city, description string) (model.Job, error)
 	GetJob(ctx context.Context, id int64) (model.Job, error)
+	GetEmployer(ctx context.Context, id int64) (model.Employer, error)
+	ListOwnedJobs(ctx context.Context, employerID int64, modelVersion string) ([]model.ManagedJob, error)
+	UpdateJob(ctx context.Context, job model.Job, modelVersion string) (model.ManagedJob, error)
+	SetJobStatus(ctx context.Context, id, employerID int64, status string) error
 	ListJobs(ctx context.Context, q string, limit int) ([]model.Job, error)
 	ListAllJobs(ctx context.Context) ([]model.Job, error)
-	UpsertJobEmbedding(ctx context.Context, jobID int64, vec []float32, modelVersion string) error
+	UpsertJobEmbedding(ctx context.Context, job model.Job, vec []float32, modelVersion string) error
 	JobsMissingEmbedding(ctx context.Context, modelVersion string) ([]model.Job, error)
 	RecommendJobs(ctx context.Context, queryVec []float32, modelVersion string, topK int) ([]model.Recommendation, error)
 }
 
 type IntentRepository interface {
 	CreateIntent(ctx context.Context, jobID, seekerID int64, message string) (model.Intent, error)
-	ListIntents(ctx context.Context, userID int64, role string) ([]model.Intent, error)
+	CreateInvitation(ctx context.Context, jobID, employerID, seekerID int64, message string) (model.Intent, error)
+	ListIntents(ctx context.Context, userID int64, role string, invitation bool) ([]model.Intent, error)
+	SetIntentStatus(ctx context.Context, id, userID int64, role, status string, invitation bool) error
 }
 
 type ContentRepository interface {

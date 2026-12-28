@@ -11,6 +11,7 @@ import (
 	"hash/fnv"
 	"math"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -89,7 +90,7 @@ type HashEmbedder struct {
 	model string
 }
 
-func (h *HashEmbedder) Dim() int           { return h.dim }
+func (h *HashEmbedder) Dim() int             { return h.dim }
 func (h *HashEmbedder) ModelVersion() string { return h.model }
 
 func (h *HashEmbedder) Embed(_ context.Context, texts []string) ([][]float32, error) {
@@ -184,7 +185,7 @@ type OpenAIEmbedder struct {
 	client  *http.Client
 }
 
-func (o *OpenAIEmbedder) Dim() int            { return o.dim }
+func (o *OpenAIEmbedder) Dim() int             { return o.dim }
 func (o *OpenAIEmbedder) ModelVersion() string { return o.model }
 
 type embeddingRequest struct {
@@ -193,7 +194,8 @@ type embeddingRequest struct {
 }
 
 type embeddingResponse struct {
-	Data []struct {
+	Model string `json:"model"`
+	Data  []struct {
 		Embedding []float32 `json:"embedding"`
 		Index     int       `json:"index"`
 	} `json:"data"`
@@ -232,6 +234,9 @@ func (o *OpenAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 		}
 		return nil, fmt.Errorf("embedding service status %d: %s", resp.StatusCode, msg)
 	}
+	if parsed.Model != "" && parsed.Model != o.model {
+		return nil, errors.New("embedding response model mismatch")
+	}
 	if len(parsed.Data) != len(texts) {
 		return nil, fmt.Errorf("embedding service returned %d vectors for %d inputs", len(parsed.Data), len(texts))
 	}
@@ -240,8 +245,14 @@ func (o *OpenAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 		if item.Index < 0 || item.Index >= len(texts) {
 			return nil, errors.New("embedding response index out of range")
 		}
+		if out[item.Index] != nil {
+			return nil, errors.New("duplicate embedding response index")
+		}
 		if len(item.Embedding) != o.dim {
 			return nil, fmt.Errorf("embedding dimension mismatch: got %d, configured %d", len(item.Embedding), o.dim)
+		}
+		if !slices.ContainsFunc(item.Embedding, func(x float32) bool { return x != 0 }) {
+			return nil, errors.New("zero vector has no cosine similarity")
 		}
 		out[item.Index] = item.Embedding
 	}

@@ -2,8 +2,13 @@ package embed
 
 import (
 	"context"
+	"errors"
+	"io"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestHashEmbedderDeterministicAndNormalized(t *testing.T) {
@@ -34,5 +39,46 @@ func TestHashEmbedderDeterministicAndNormalized(t *testing.T) {
 func TestOpenAIEmbedderRequiresBaseURL(t *testing.T) {
 	if _, err := New("openai_compatible", "bge-m3", "", "", 256); err == nil {
 		t.Fatal("expected error when EMBEDDING_API_BASE is empty")
+	}
+}
+
+func TestOpenAIEmbedderRejectsInvalidVectors(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		inputs     []string
+	}{
+		{"dimension", `{"data":[{"index":0,"embedding":[1]}]}`, []string{"test"}},
+		{"zero", `{"data":[{"index":0,"embedding":[0,0]}]}`, []string{"test"}},
+		{"model", `{"model":"other","data":[{"index":0,"embedding":[1,0]}]}`, []string{"test"}},
+		{"duplicate", `{"data":[{"index":0,"embedding":[1,0]},{"index":0,"embedding":[0,1]}]}`, []string{"a", "b"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, tc.body) }))
+			defer srv.Close()
+			e, err := New("openai_compatible", "current", srv.URL, "", 2)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = e.Embed(t.Context(), tc.inputs); err == nil {
+				t.Fatal("invalid embedding accepted")
+			}
+		})
+	}
+}
+
+func TestOpenAIEmbedderTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	e, err := New("openai_compatible", "current", srv.URL, "", 256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	if vec, err := e.Embed(ctx, []string{"test"}); !errors.Is(err, context.DeadlineExceeded) || vec != nil {
+		t.Fatalf("expected deadline without fallback, got %v", err)
 	}
 }
