@@ -1,6 +1,6 @@
 # Windows 发布与验收说明
 
-维护人 A，部署协作 D · 2026-12-27 · API 0.4.0 候选版
+维护人 A，部署协作 D · 2026-12-28 · API 0.4.0 候选版 · 数据库 00004
 
 ## 从 ZIP 启动
 
@@ -30,7 +30,7 @@ goose-db -env none -dir migrations status
 ./server.exe
 ```
 
-5. 浏览器访问 [首页](http://127.0.0.1:18080/)、[健康检查](http://127.0.0.1:18080/healthz) 和开发模式的 [Swagger](http://127.0.0.1:18080/swagger/index.html)。停止服务按 Ctrl+C，最多等待 10 秒退出。升级后旧令牌失效，需重新登录。
+5. 确认 00001 到 00004 均已执行。浏览器访问 [首页](http://127.0.0.1:18080/)、[健康检查](http://127.0.0.1:18080/healthz) 和开发模式的 [Swagger](http://127.0.0.1:18080/swagger/index.html)。停止服务按 Ctrl+C，最多等待 10 秒退出。跨越 00003 的旧会话需重新登录，00004 本身不轮换令牌。
 6. `APP_ENV=development` 且 `SEED_DEMO=true` 时，空库启动会在同一事务内创建三种演示身份、六个职位和各两条资讯、招聘会、兼职，账号见登录页。已有用户或内容时不会补写、重置或覆盖资料。忘记演示密码请另建空演示库，不要清空原库。
 
 ## 配置与场景
@@ -46,6 +46,19 @@ goose-db -env none -dir migrations status
 
 ## 从仓库构建和验证
 
+使用 GoLand 服务窗口时，先从仓库根目录执行 `.\一键启动.cmd -DatabaseOnly`，它只准备本机数据库并补齐迁移。再用 GoLand 启动 `server/cmd/server` 和 `web` 的 `npm run dev`。如果之前双击过完整启动脚本，先确认 18080、5173 的占用者，不要重复启动同一服务。
+
+真实模型复验使用仓库内的 `docs/embedding-evaluation.md` 和 `server/eval/qwen.py`。请另建隔离演示库并使用合成数据。先启动适配器，在启动解压版的 PowerShell 会话设置以下变量，关闭该会话即可解除覆盖。不要在日常开发库上试切模型。
+
+```powershell
+$env:EMBEDDING_PROVIDER = 'openai_compatible'
+$env:EMBEDDING_API_BASE = 'http://127.0.0.1:18563/v1'
+$env:EMBEDDING_MODEL = 'Qwen3-Embedding-0.6B-q4-c25a394-256'
+$env:EMBEDDING_DIM = '256'
+```
+
+启动后用管理员重建，核对成功数、模型版本，再用求职者发起短文本推荐。此适配器只接受单条、最多 512 token 的输入。模型调用失败时检查服务和配置，不得用 hash 结果代替。
+
 - 依赖版本参考 `server/go.mod`、`web/package-lock.json` 及 CI。Go 1.27.5，CI 与 Docker 使用 Node 22，本次 Windows 打包使用 Node 24.16.0。检查工具为 golangci-lint v2.16.0、swag CLI v1.16.4。SQL 工具需命名为 `goose-db`，避免与其他同名程序混用。
 - 准备独立的 `jobmatc_test`，先运行 `goose-db -env none -dir server/migrations postgres "$env:TEST_DATABASE_URL" up`。测试 URL 必须明确指向该库，需有创建临时 schema 的权限。未传 TEST_DATABASE_URL 时接口集成测试会跳过。
 - 在 `server` 依次执行 `go vet ./...`、`go test -count=1 ./...`、`go test -race -count=1 ./...`、`golangci-lint run ./...`。竞态检测需可用的 C 编译器。Windows 上若 cgo 处理中文路径失败，可仅在当前终端把 TMP、TEMP、GOTMPDIR 统一指向已创建的纯英文临时目录，使用 PostgreSQL 工具的绝对路径。
@@ -54,9 +67,9 @@ goose-db -env none -dir migrations status
 
 ## Compose 与恢复
 
-在仓库根目录用 .env 设置独立的 POSTGRES_PASSWORD 和 JWT_SECRET，按场景选择 SEED_DEMO。先用 `docker compose config --quiet` 检查，Docker 引擎可访问时执行 `docker compose up --build --wait`。容器使用 db 服务地址和 PGPASSWORD，启动时先执行迁移，默认仅向宿主机回环地址映射 5432、18080。若本机数据库已占用 5432，先选择单一部署方式。停止用 `docker compose down`，保留数据卷。
+在仓库根目录用 .env 设置独立的 POSTGRES_PASSWORD 和 JWT_SECRET，按场景选择 SEED_DEMO。先用 `docker compose config --quiet` 检查，Docker 引擎可访问时执行 `docker compose up --build --wait`。容器使用 db 服务地址和 PGPASSWORD，启动时先执行迁移，默认仅向宿主机回环地址映射 5432、18080。若本机数据库已占用 5432，可在独立终端设置 `$env:POSTGRES_HOST_PORT='15432'`，容器内部仍连 db:5432。停止用 `docker compose down`，保留数据卷。
 
-发布失败先停应用、留存脱敏日志，核对版本和备份。在独立恢复库验证原版本后切回。00003 回滚对已有邀请或关闭职位会中止，禁止删除业务记录强行降级。演示前备份与恢复演练由 A/D 现场确认，禁止把含个人数据的备份装入发布包。
+发布失败先停应用、留存脱敏日志，核对版本和备份。在独立恢复库验证原版本后切回。00004 遇到任何求职偏好会阻止回滚，00003 遇到邀请或关闭职位也会中止。禁止删除业务记录强行降级。演示前备份与恢复演练由 A/D 现场确认，禁止把含个人数据的备份装入发布包。
 
 ## 候选版检查单
 
@@ -66,7 +79,7 @@ goose-db -env none -dir migrations status
 | 求职者修改简历，重启，重新登录 | 资料保持，推荐返回当前模型版本和分数，收藏、申请可查询 |
 | 企业发布，求职者投递，企业查看 | 只有本单位收到申请，其他企业不可见 |
 | 管理员在 Swagger 读取、修改单位和个人基本资料，停用再恢复 | 停用期间拒绝，恢复后旧令牌失效，审计可追溯，普通账号被拒绝 |
-| 两类资讯、招聘会、兼职逐一新增、修改、查询、删除 | 查询反映变更，重复删除返回 404。管理端修改暂用 Swagger 验证 |
+| 两类资讯、招聘会、兼职逐一新增、修改、查询、删除 | 查询反映变更，重复删除返回 404。对照后台页面和 Swagger 验证 |
 | 管理员重建向量，求职者再查询 | 成功数等于总数，关闭职位与停用发布者无结果。使用真实模型另做异词对照评测 |
 
-本包用于本机联调。企业邀请和意向处理、完整职位管理、后台编辑页面、真实语义模型效果与外部部署仍须由对应负责人验收。
+本包用于本机联调。求职偏好只交付数据库结构与可见性约束。收发箱、完整职位管理、推荐跳转等页面仍须接入，真实模型评测、三角色回归与外部部署分别记录。

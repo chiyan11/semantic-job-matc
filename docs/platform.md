@@ -1,6 +1,6 @@
 # 平台架构、数据字典和接口契约
 
-成员 A 维护 · 2026-12-27 · API 0.4.0 · 数据库迁移 00003
+成员 A 维护 · 2026-12-28 · API 0.4.0 · 数据库迁移 00004
 
 ## 设计结论
 
@@ -9,7 +9,7 @@
 | 约束 | 已选方案及代价 | 复核时机 |
 | --- | --- | --- |
 | 权限时效 | JWT 验签后查用户状态、角色与令牌版本，每个受保护请求增加一次主键查询 | 先测量数据库延迟，再评估缓存。缓存必须保留即时停用语义 |
-| 招聘记录 | 求职申请和企业邀请分表，同一职位与求职者可双向联系。职位关闭后历史仍可读 | B 接入邀请时补充相应统计和跨企业测试 |
+| 招聘记录 | 求职申请和企业邀请分表，同一职位与求职者可双向联系。职位关闭后历史仍可读 | 接入收发箱时复核双向统计、跨企业访问及终态保护 |
 | 推荐时效 | 发布后尝试生成职位向量，求职时仅计算简历向量。依赖外部服务时发布可能变慢或暂时缺索引 | B 按真实样本测量响应时间、漏召回和重建成本，再决定批处理方案 |
 | 隐私与资源 | 使用合成数据和本机占位向量验证流程。外部模型按授权范围接收最少必要文本，禁止上传真实简历做演示 | 接入服务前记录来源、授权、维度及数据去向。无许可不发出数据 |
 | 向量检索 | 单库 HNSW 余弦索引便于部署和关联过滤。近似检索在过滤后可能不足 K 条 | 评测要记录实际返回数，与精确检索及关键词基线对照 |
@@ -89,6 +89,7 @@ sequenceDiagram
 ```mermaid
 erDiagram
   USERS ||--o{ JOBS : publishes
+  USERS ||--o| SEEKER_PREFERENCES : configures
   JOBS ||--o| JOB_EMBEDDINGS : indexed
   JOBS ||--o{ JOB_INTENTS : receives
   USERS ||--o{ JOB_INTENTS : applies
@@ -99,7 +100,7 @@ erDiagram
   USERS o|..o{ AUDIT_LOGS : acts
 ```
 
-所有普通表使用 `id BIGSERIAL` 主键和 `created_at TIMESTAMPTZ`。职位向量表改用职位主键与更新时间。JSON 时间使用 RFC 3339，招聘会日期是纯日期。数据库字段用 snake_case，接口用 camelCase。
+常规业务表使用 `id BIGSERIAL` 主键和 `created_at TIMESTAMPTZ`。职位向量表使用职位主键与更新时间，求职偏好直接使用用户主键。JSON 时间使用 RFC 3339，招聘会日期是纯日期。数据库字段用 snake_case，接口用 camelCase。
 
 | 对象 | 关键字段、约束与用途 |
 | --- | --- |
@@ -107,8 +108,9 @@ erDiagram
 | jobs | employer_id 引用发布者，允许企业或管理员发布。title、company、city、description 是职位快照。status 为 open 或 closed，已有记录默认 open。按发布者和 ID、城市、创建时间建索引。company 字符串不能决定归属 |
 | available_jobs | 视图，仅包含发布者未停用且身份为企业或管理员的 open 职位。详情、搜索、收藏、投递和推荐复用这一规则。历史意向关联原始 jobs |
 | job_embeddings | job_id 既是主键又是职位外键，embedding 为 vector(256)，model_version 标识模型，updated_at 记录向量刷新时间。HNSW 使用 vector_cosine_ops。一职一条向量，重建覆盖旧版本 |
-| job_intents | job_id、seeker_id 外键，组合唯一。message 为附言，status 默认 pending。按求职者与 ID 建索引。已有接口仅创建、查询 |
-| recruitment_invitations | 企业由 job_id 的发布者推导，seeker_id 是接收者。组合唯一，message 最多 500 字。两个外键均限制删除。此表已迁移，发送、管理接口和页面待 B/C/D 接入 |
+| job_intents | job_id、seeker_id 外键，组合唯一。message 为附言，status 默认 pending。按求职者与 ID 建索引 |
+| recruitment_invitations | 企业由 job_id 的发布者推导，seeker_id 是接收者。组合唯一，message 最多 500 字。两个外键均限制删除 |
+| seeker_preferences | seeker_id 为主键并引用 users.id，限制删除。target_title 为 2–100 字，city 最多 50 字，空串不限。visibility 默认 private，仅允许 private、employers。主键索引支持本人查询及人才关联 |
 | news | title、content、category、author_id，作者移除时置空。handler 限制 category 为职场资讯或热点资讯，按分类建索引 |
 | job_fairs | title、city、venue、event_date、description，日期格式 YYYY-MM-DD，按日期和 ID 倒序 |
 | part_time_jobs | title、company、city、salary、description，独立于全职职位索引 |
@@ -117,7 +119,11 @@ erDiagram
 
 迁移 00001 建核心表与向量扩展，00002 补资料和内容，00003 增令牌版本、职位状态、有效职位视图、邀请表及索引。升级前核查 `job_intents.status` 只含 pending、accepted、rejected、withdrawn。已有其他值时需对照语义处理再迁移。回滚到 00002 无法表达已关闭的职位与企业邀请，存在这些记录时脚本会中止。旧版缺少令牌版本管理，降级或恢复备份后轮换 JWT 密钥并重新登录。
 
-两类意向的目标状态流转是 pending 到 accepted、rejected 或 withdrawn。仅接收者可接受或拒绝，仅发送者可撤回。B 实现时用带归属和旧状态条件的原子更新，不允许覆盖终态。保留历史应关闭职位，禁止直接删除有申请记录的职位，原始外键的级联删除会清掉申请。
+00004 不从已有简历推断偏好。触发器仅允许把偏好写给启用的求职者，禁止转移归属。企业查询通过 `employer_visible_preferences(bigint)` 传入服务端已认证的访问者 ID。仅当双方均启用、访问者为企业、所有者为求职者且主动选择 employers 时，返回求职者 ID、岗位、城市和可见性。任一方停用或撤销公开后，新查询立即隐藏偏好。恢复账号后沿用原选择。此函数不提供行级安全，API 仍须校验访问者与资源归属。当前只交付数据库契约，尚无偏好 HTTP 路由。
+
+启动检查要求偏好表和企业查询函数存在。回滚 00004 在同一事务内锁表并检查记录数，表非空时拒绝回滚。先保留数据库版本并核对备份，禁止为降级清空偏好。
+
+两类意向从 pending 转入 accepted、rejected 或 withdrawn。仅接收者可接受或拒绝，仅发送者可撤回。带归属和旧状态条件的原子更新防止终态被覆盖。保留历史应关闭职位，禁止直接删除有申请记录的职位，原始外键的级联删除会清掉申请。
 
 ## 角色权限矩阵
 
@@ -130,8 +136,14 @@ erDiagram
 | GET、PUT /api/auth/me 和 GET /api/stats/me | 禁止 | 本人 | 本单位 | 本人 |
 | POST /api/auth/resume/upload、/api/recommend | 禁止 | 允许 | 禁止 | 禁止 |
 | POST /api/jobs | 禁止 | 禁止 | 本单位 | 以本人名义 |
+| GET /api/employers/{id} | 公开 | 可读 | 可读 | 可读 |
+| GET /api/jobs/mine，PUT /api/jobs/{id}、/api/jobs/{id}/status | 禁止 | 禁止 | 本单位 | 仅自己发布 |
 | POST /api/jobs/{id}/intents | 禁止 | 本人 | 禁止 | 禁止 |
 | GET /api/intents | 禁止 | 本人申请 | 本单位收到的申请 | 最近 200 条 |
+| PUT /api/intents/{id}/status | 禁止 | 撤回本人申请 | 接受或拒绝收到的申请 | 禁止 |
+| POST /api/jobs/{id}/invitations | 禁止 | 禁止 | 本单位有效职位 | 禁止 |
+| GET /api/invitations | 禁止 | 本人收到 | 本单位发出 | 禁止 |
+| PUT /api/invitations/{id}/status | 禁止 | 接受或拒绝收到的邀请 | 撤回本单位发出的邀请 | 禁止 |
 | GET /api/talents | 禁止 | 禁止 | 启用中的人才 | 启用中的人才 |
 | GET、POST /api/favorites 和 DELETE /api/favorites/{type}/{id} | 禁止 | 自己的 job | 自己的 talent | 自己的 talent |
 | POST、PUT、DELETE 资讯、招聘会、兼职 | 禁止 | 禁止 | 禁止 | 允许 |

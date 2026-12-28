@@ -73,6 +73,8 @@ func (s *Store) CheckSchema(ctx context.Context, dim int) error {
 	var ready bool
 	err := s.db.QueryRow(ctx, `
 		SELECT to_regclass('available_jobs') IS NOT NULL
+		  AND to_regclass('seeker_preferences') IS NOT NULL
+		  AND to_regprocedure('employer_visible_preferences(bigint)') IS NOT NULL
 		  AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('users')
 		              AND attname = 'token_version' AND NOT attisdropped)
 		  AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('job_embeddings')
@@ -82,7 +84,7 @@ func (s *Store) CheckSchema(ctx context.Context, dim int) error {
 		return fmt.Errorf("check database schema: %w", err)
 	}
 	if !ready {
-		return fmt.Errorf("run goose migrations and check EMBEDDING_DIM against vector(%d)", dim)
+		return fmt.Errorf("apply goose migrations through 00004 and check EMBEDDING_DIM against vector(%d)", dim)
 	}
 	return nil
 }
