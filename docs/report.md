@@ -1,5 +1,7 @@
 # 实验报告与答辩材料（D03 整理稿）
 
+> 版本补充见[平台验收记录](platform-acceptance.md)。当前候选版要求迁移至 00004。复现实验时按[发布说明](release.md)准备数据库。下文保留原报告基线和各成员当时的实测范围。
+
 整理：毛兆乾（D，文档与交付负责人） · 2026-12-28 · 依据仓库 `main` `ba3aa0f` 与 D 的 PR #4、PR #7
 
 本文是 D03 的交付总稿：把需求规格、设计规格、实现说明、测试结论、实际贡献与答辩材料汇总到一处，细节以各专项文档为准——平台与接口契约见 [platform.md](platform.md)，业务接口与示例见 [business.md](business.md)，真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)，发布与验收见 [release.md](release.md)，看板与答辩安排见 [team.md](team.md)，测试明细见 [test-report.md](test-report.md)，使用说明见 [README.md](../README.md)。文中命令、路径、端口均为本机实测值；未验证的项在各节显式标注，不写成已完成。

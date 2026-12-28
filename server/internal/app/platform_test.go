@@ -27,7 +27,7 @@ func testApplication(t *testing.T) *app.App {
 	return testApplicationWithModel(t, "hash", "hash-test-v1", "")
 }
 
-func testApplicationWithModel(t *testing.T, provider, model, base string) *app.App {
+func newTestSchema(t *testing.T) (*url.URL, string) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -59,9 +59,22 @@ func testApplicationWithModel(t *testing.T, provider, model, base string) *app.A
 	q := u.Query()
 	q.Set("search_path", schema+",public")
 	u.RawQuery = q.Encode()
-	cmd := exec.CommandContext(ctx, "goose-db", "-env", "none", "-dir", "../../migrations", "-table", schema+".goose_db_version", "up")
+	return u, schema
+}
+
+func migrateTestSchema(t *testing.T, u *url.URL, schema string, action ...string) ([]byte, error) {
+	t.Helper()
+	args := []string{"-env", "none", "-dir", "../../migrations", "-table", schema + ".goose_db_version"}
+	cmd := exec.CommandContext(t.Context(), "goose-db", append(args, action...)...)
 	cmd.Env = append(os.Environ(), "GOOSE_DRIVER=postgres", "GOOSE_DBSTRING="+u.String())
-	if err := cmd.Run(); err != nil {
+	return cmd.CombinedOutput()
+}
+
+func testApplicationWithModel(t *testing.T, provider, model, base string) *app.App {
+	t.Helper()
+	ctx := t.Context()
+	u, schema := newTestSchema(t)
+	if _, err := migrateTestSchema(t, u, schema, "up"); err != nil {
 		t.Fatalf("migrate test schema using goose-db: %v", err)
 	}
 	a, err := app.New(ctx, config.Config{

@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$NoBrowser)
+param([switch]$NoBrowser, [switch]$DatabaseOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -13,12 +13,23 @@ $site = 'http://localhost:5173'
 function Read-Setting([string]$Name, [string]$Default = '') {
     $value = [Environment]::GetEnvironmentVariable($Name)
     if ($value) { return $value }
+    $setting = $Default
     foreach ($line in $settings) {
-        if ($line -match "^\s*(?:export\s+)?$Name\s*=\s*(.*?)\s*$") {
-            return $Matches[1].Trim('"', "'")
+        if ($line -cnotmatch "^\s*(?:export\s+)?$Name\s*=\s*(.*?)\s*$") { continue }
+        $raw = $Matches[1]
+        # Preserve # inside quotes or a URL. An unquoted comment needs preceding whitespace.
+        if ($raw -match '^"([^"]*)"\s*(?:#.*)?$' -or $raw -match "^'([^']*)'\s*(?:#.*)?$") {
+            $setting = $Matches[1]
+        } elseif ($raw -match '^["'']') {
+            throw "$Name 引号不匹配，请检查本地配置。"
+        } else {
+            $setting = ($raw -replace '\s+#.*$', '').Trim()
+        }
+        if ($setting -match '\$' -or $setting.Contains('\')) {
+            throw "$Name 包含变量或转义字符，请通过进程环境变量提供完整值。"
         }
     }
-    return $Default
+    return $setting
 }
 
 function Test-PortInUse([int]$Port) {
@@ -165,11 +176,15 @@ try {
         $db.Query -match '(?i)[?&](host|hostaddr|port|service)=') {
         throw '仅支持本机开发库，请检查 .env 的 APP_ENV 和 DATABASE_URL。'
     }
-    if ((Read-Setting 'SERVER_PORT' '18080') -ne '18080') {
+    if (!$DatabaseOnly -and (Read-Setting 'SERVER_PORT' '18080') -ne '18080') {
         throw '当前 Vite 代理指向 18080，请核对 .env 的 SERVER_PORT 和 web/vite.config.ts。'
     }
     Start-Database
     Update-Database
+    if ($DatabaseOnly) {
+        Write-Host '数据库已就绪。请在 GoLand 服务中启动后端和前端。' -ForegroundColor Green
+        return
+    }
     Start-Component
     Start-Component -Frontend
     Write-Host "启动完成。前端 $site/   后端 $api/healthz" -ForegroundColor Green

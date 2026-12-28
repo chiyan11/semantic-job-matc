@@ -1,5 +1,7 @@
 # 测试报告
 
+> 2026-12-28 平台补测见[候选版验收记录](platform-acceptance.md)。该记录补充 O-1 的 Compose 验证、O-2 的独立模型复核和 O-3 的部分浏览器路径。下文保留 D 当时的测试环境和观察结果。
+
 维护人：毛兆乾（D） · 2026-12-28 · 代码基线：`main` `ba3aa0f` 与本轮 D 分支改动（PR #4 已合入、PR #7 已合入 `4d5661f`）
 
 本报告只记录本机实际执行过的检查与结果；未执行的项在「未验证项与风险」中单独列出，不视为通过。后端检查与接口冒烟由 D 在 Windows 本机复跑，成员 B 的评测与接口测试记录见 [embedding-evaluation.md](embedding-evaluation.md) 与 [business.md](business.md)。
