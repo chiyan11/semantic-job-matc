@@ -1,13 +1,127 @@
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Card, Col, Row, Space, Statistic, Table, Tag, message } from 'antd'
-import { fetchAdminStats, fetchAdminUsers, fetchAuditLogs, setUserDisabled, reindexJobs } from './api'
-import { type User, type AuditLog } from '../../shared/api/types'
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Space,
+  Statistic,
+  Table,
+  Tag,
+  Typography,
+  message,
+} from 'antd'
+import {
+  fetchAdminStats,
+  fetchAdminUsers,
+  fetchAuditLogs,
+  fetchManagedProfile,
+  setUserDisabled,
+  updateManagedProfile,
+  reindexJobs,
+} from './api'
+import { type User, type AuditLog, type ManagedProfile } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
+
+const { Text } = Typography
+
+type ManagedProfileForm = Pick<ManagedProfile, 'name' | 'phone' | 'bio'>
+
+function invalidateAdminQueries(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ['admin-users'] })
+  qc.invalidateQueries({ queryKey: ['admin-stats'] })
+  qc.invalidateQueries({ queryKey: ['admin-audit'] })
+}
+
+/** 管理员编辑单位或个人基本资料：PUT 全量替换 name / phone / bio，不能携带其他字段。 */
+function ManagedProfileModal({ target, onClose }: { target: User; onClose: () => void }) {
+  const qc = useQueryClient()
+  const [form] = Form.useForm<ManagedProfileForm>()
+  const profileQuery = useQuery({
+    queryKey: ['admin-user-profile', target.id],
+    queryFn: () => fetchManagedProfile(target.id),
+  })
+
+  useEffect(() => {
+    const profile = profileQuery.data
+    if (profile) {
+      form.setFieldsValue({ name: profile.name, phone: profile.phone, bio: profile.bio })
+    }
+  }, [profileQuery.data, form])
+
+  const saveMutation = useMutation({
+    mutationFn: (values: ManagedProfileForm) => updateManagedProfile(target.id, values),
+    onSuccess: () => {
+      message.success('用户资料已保存')
+      invalidateAdminQueries(qc)
+      onClose()
+    },
+    onError: (err: Error) => message.error(err.message),
+  })
+
+  return (
+    <Modal
+      title={`编辑资料：${target.name}`}
+      open
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText="保存"
+      cancelText="取消"
+      confirmLoading={saveMutation.isPending}
+      okButtonProps={{ disabled: profileQuery.isLoading || profileQuery.isError }}
+      destroyOnClose
+    >
+      <Space direction="vertical" size="small" style={{ width: '100%' }}>
+        <Text type="secondary">
+          姓名、电话和简介会整体替换；电话或简介留空将被清空。账号、角色、启停状态和简历保持不变。
+        </Text>
+        {profileQuery.isError && (
+          <Alert type="error" showIcon message={`读取资料失败：${(profileQuery.error as Error).message}`} />
+        )}
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(values) =>
+            saveMutation.mutate({
+              name: values.name?.trim() ?? '',
+              phone: values.phone?.trim() ?? '',
+              bio: values.bio?.trim() ?? '',
+            })
+          }
+        >
+          <Form.Item
+            name="name"
+            label="姓名 / 单位名称"
+            rules={[
+              { required: true, whitespace: true, message: '请输入姓名或单位名称' },
+              { max: 50, message: '最多 50 个字符' },
+            ]}
+          >
+            <Input maxLength={50} />
+          </Form.Item>
+          <Form.Item name="phone" label="电话" rules={[{ max: 30, message: '最多 30 个字符' }]}>
+            <Input maxLength={30} />
+          </Form.Item>
+          <Form.Item name="bio" label="简介" rules={[{ max: 2000, message: '最多 2000 个字符' }]}>
+            <Input.TextArea rows={4} maxLength={2000} showCount />
+          </Form.Item>
+        </Form>
+      </Space>
+    </Modal>
+  )
+}
 
 export function AdminPage() {
   const { user } = useAuth()
   const qc = useQueryClient()
   const isAdmin = user?.role === 'admin'
+  const [editUser, setEditUser] = useState<User | null>(null)
 
   const statsQuery = useQuery({ queryKey: ['admin-stats'], queryFn: fetchAdminStats, enabled: isAdmin })
   const usersQuery = useQuery({ queryKey: ['admin-users'], queryFn: fetchAdminUsers, enabled: isAdmin })
@@ -15,10 +129,9 @@ export function AdminPage() {
 
   const disableMutation = useMutation({
     mutationFn: ({ id, disabled }: { id: number; disabled: boolean }) => setUserDisabled(id, disabled),
-    onSuccess: () => {
-      message.success('用户状态已更新')
-      qc.invalidateQueries({ queryKey: ['admin-users'] })
-      qc.invalidateQueries({ queryKey: ['admin-audit'] })
+    onSuccess: (_data, variables) => {
+      message.success(variables.disabled ? '用户已停用' : '用户已恢复')
+      invalidateAdminQueries(qc)
     },
     onError: (err: Error) => message.error(err.message),
   })
@@ -98,19 +211,48 @@ export function AdminPage() {
               ),
             },
             {
+              title: '状态',
+              dataIndex: 'disabled',
+              width: 100,
+              render: (disabled: boolean) => (disabled ? <Tag color="red">已停用</Tag> : <Tag color="green">正常</Tag>),
+            },
+            {
               title: '操作',
-              width: 120,
-              render: (_, record) => (
-                <Button
-                  size="small"
-                  danger
-                  disabled={record.id === user?.id}
-                  loading={disableMutation.isPending}
-                  onClick={() => disableMutation.mutate({ id: record.id, disabled: true })}
-                >
-                  停用
-                </Button>
-              ),
+              width: 220,
+              render: (_, record) => {
+                if (record.role === 'admin') {
+                  return <Text type="secondary">管理员账号不在管理范围</Text>
+                }
+                const pending = disableMutation.isPending && disableMutation.variables?.id === record.id
+                return (
+                  <Space>
+                    <Button size="small" onClick={() => setEditUser(record)}>
+                      编辑资料
+                    </Button>
+                    {record.disabled ? (
+                      <Popconfirm
+                        title="确认恢复该用户？"
+                        description="恢复后该用户需重新登录才能继续操作。"
+                        onConfirm={() => disableMutation.mutate({ id: record.id, disabled: false })}
+                      >
+                        <Button size="small" loading={pending}>
+                          恢复
+                        </Button>
+                      </Popconfirm>
+                    ) : (
+                      <Popconfirm
+                        title="确认停用该用户？"
+                        description="停用后其现有会话立即失效。"
+                        onConfirm={() => disableMutation.mutate({ id: record.id, disabled: true })}
+                      >
+                        <Button size="small" danger loading={pending}>
+                          停用
+                        </Button>
+                      </Popconfirm>
+                    )}
+                  </Space>
+                )
+              },
             },
           ]}
         />
@@ -129,6 +271,8 @@ export function AdminPage() {
           ]}
         />
       </Card>
+
+      {editUser && <ManagedProfileModal target={editUser} onClose={() => setEditUser(null)} />}
     </Space>
   )
 }
