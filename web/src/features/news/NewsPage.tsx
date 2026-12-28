@@ -1,28 +1,40 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Form, Input, List, Modal, Popconfirm, Select, Space, Tabs, Tag, Typography, message } from 'antd'
-import { fetchNews, createNews, deleteNews } from './api'
+import { fetchNews, createNews, updateNews, deleteNews } from './api'
 import { type NewsItem } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
 
 const { Title, Text } = Typography
+
+type NewsForm = Pick<NewsItem, 'title' | 'category' | 'content'>
 
 export function NewsPage() {
   const { user } = useAuth()
   const qc = useQueryClient()
   const [category, setCategory] = useState('')
   const [open, setOpen] = useState(false)
-  const [form] = Form.useForm<{ title: string; category: string; content: string }>()
+  const [editing, setEditing] = useState<NewsItem | null>(null)
+  const [form] = Form.useForm<NewsForm>()
   const isAdmin = user?.role === 'admin'
 
   const newsQuery = useQuery({ queryKey: ['news', category], queryFn: () => fetchNews(category) })
-  const createMutation = useMutation({
-    mutationFn: createNews,
-    onSuccess: () => {
-      message.success('资讯已发布')
+
+  const refreshNews = () => {
+    qc.invalidateQueries({ queryKey: ['news'] })
+    qc.invalidateQueries({ queryKey: ['admin-stats'] })
+    qc.invalidateQueries({ queryKey: ['admin-audit'] })
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: ({ id, values }: { id?: number; values: NewsForm }) =>
+      id === undefined ? createNews(values) : updateNews(id, values),
+    onSuccess: (_data, variables) => {
+      message.success(variables.id === undefined ? '资讯已发布' : '资讯已更新')
       setOpen(false)
+      setEditing(null)
       form.resetFields()
-      qc.invalidateQueries({ queryKey: ['news'] })
+      refreshNews()
     },
     onError: (err: Error) => message.error(err.message),
   })
@@ -30,10 +42,25 @@ export function NewsPage() {
     mutationFn: deleteNews,
     onSuccess: () => {
       message.success('已删除')
-      qc.invalidateQueries({ queryKey: ['news'] })
+      refreshNews()
     },
     onError: (err: Error) => message.error(err.message),
   })
+
+  const openCreate = () => {
+    setEditing(null)
+    form.setFieldsValue({ title: '', category: '职场资讯', content: '' })
+    setOpen(true)
+  }
+  const openEdit = (item: NewsItem) => {
+    setEditing(item)
+    form.setFieldsValue({ title: item.title, category: item.category, content: item.content })
+    setOpen(true)
+  }
+  const closeModal = () => {
+    setOpen(false)
+    setEditing(null)
+  }
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
@@ -46,7 +73,7 @@ export function NewsPage() {
             <Text type="secondary">职场资讯与热点资讯</Text>
           </div>
           {isAdmin && (
-            <Button type="primary" onClick={() => setOpen(true)}>
+            <Button type="primary" onClick={openCreate}>
               发布资讯
             </Button>
           )}
@@ -72,6 +99,9 @@ export function NewsPage() {
               actions={
                 isAdmin
                   ? [
+                      <Button key="edit" size="small" onClick={() => openEdit(item)}>
+                        编辑
+                      </Button>,
                       <Popconfirm key="del" title="确认删除该资讯？" onConfirm={() => deleteMutation.mutate(item.id)}>
                         <Button size="small" danger>
                           删除
@@ -89,8 +119,8 @@ export function NewsPage() {
                   </Space>
                 }
                 description={
-                  <Space direction="vertical" size={4}>
-                    <Text>{item.content}</Text>
+                  <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                    <Text style={{ whiteSpace: 'pre-wrap' }}>{item.content}</Text>
                     <Text type="secondary">
                       发布人：{item.author} · {new Date(item.createdAt).toLocaleString()}
                     </Text>
@@ -103,23 +133,40 @@ export function NewsPage() {
       </Card>
 
       <Modal
-        title="发布资讯"
+        title={editing ? '编辑资讯' : '发布资讯'}
         open={open}
-        onCancel={() => setOpen(false)}
+        onCancel={closeModal}
         onOk={() => form.submit()}
-        confirmLoading={createMutation.isPending}
+        confirmLoading={saveMutation.isPending}
+        okText={editing ? '保存' : '发布'}
         destroyOnClose
       >
         <Form
           form={form}
           layout="vertical"
-          onFinish={(values) => createMutation.mutate(values)}
-          initialValues={{ category: '职场资讯' }}
+          onFinish={(values) =>
+            saveMutation.mutate({
+              id: editing?.id,
+              values: {
+                title: values.title.trim(),
+                category: values.category,
+                content: values.content.trim(),
+              },
+            })
+          }
         >
-          <Form.Item name="title" label="标题" rules={[{ required: true, min: 2, message: '请输入标题' }]}>
-            <Input />
+          <Form.Item
+            name="title"
+            label="标题"
+            rules={[
+              { required: true, whitespace: true, message: '请输入标题' },
+              { min: 2, message: '标题至少 2 个字符' },
+              { max: 120, message: '标题最多 120 个字符' },
+            ]}
+          >
+            <Input maxLength={120} />
           </Form.Item>
-          <Form.Item name="category" label="分类" rules={[{ required: true }]}>
+          <Form.Item name="category" label="分类" rules={[{ required: true, message: '请选择分类' }]}>
             <Select
               options={[
                 { value: '职场资讯', label: '职场资讯' },
@@ -127,8 +174,16 @@ export function NewsPage() {
               ]}
             />
           </Form.Item>
-          <Form.Item name="content" label="正文" rules={[{ required: true, min: 10, message: '正文至少 10 个字符' }]}>
-            <Input.TextArea rows={5} />
+          <Form.Item
+            name="content"
+            label="正文"
+            rules={[
+              { required: true, whitespace: true, message: '请输入正文' },
+              { min: 10, message: '正文至少 10 个字符' },
+              { max: 10000, message: '正文最多 10000 个字符' },
+            ]}
+          >
+            <Input.TextArea rows={8} maxLength={10000} showCount />
           </Form.Item>
         </Form>
       </Modal>
