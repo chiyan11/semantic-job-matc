@@ -7,7 +7,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { MyStats, Profile, Role } from '../../shared/api/types'
 import { ProfilePage } from './ProfilePage'
 
-const profileApi = vi.hoisted(() => ({ fetchProfile: vi.fn(), updateProfile: vi.fn(), uploadResume: vi.fn() }))
+const profileApi = vi.hoisted(() => ({
+  fetchProfile: vi.fn(),
+  updateProfile: vi.fn(),
+  uploadResume: vi.fn(),
+  fetchPreference: vi.fn(),
+  savePreference: vi.fn(),
+  deletePreference: vi.fn(),
+}))
 const statsApi = vi.hoisted(() => ({ fetchMyStats: vi.fn() }))
 const favoritesApi = vi.hoisted(() => ({ fetchFavorites: vi.fn(), removeFavorite: vi.fn() }))
 const auth = vi.hoisted(() => ({
@@ -67,6 +74,7 @@ beforeEach(() => {
     createdAt: '2026-01-01',
   }
   profileApi.fetchProfile.mockResolvedValueOnce(oldProfile).mockResolvedValue(updatedProfile)
+  profileApi.fetchPreference.mockResolvedValue(null)
   statsApi.fetchMyStats.mockResolvedValueOnce(oldStats).mockResolvedValue(updatedStats)
   profileApi.uploadResume.mockResolvedValue({
     filename: 'resume.txt',
@@ -108,5 +116,24 @@ describe('个人简历附件上传', () => {
     await waitFor(() => expect(profileApi.fetchProfile).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(statsApi.fetchMyStats).toHaveBeenCalledTimes(2))
     expect(client.getQueryData<Profile>(['profile'])?.resumeText).toBe(updatedProfile.resumeText)
+  })
+})
+
+describe('求职偏好入口角色边界', () => {
+  it.each(['employer', 'admin'] as const)('%s 不请求也不显示求职偏好', async (role) => {
+    auth.user = { ...auth.user!, role }
+    render(
+      <ConfigProvider locale={zhCN}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter>
+            <ProfilePage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ConfigProvider>,
+    )
+
+    expect(await screen.findByDisplayValue(oldProfile.name)).toBeInTheDocument()
+    expect(screen.queryByText('求职偏好')).not.toBeInTheDocument()
+    expect(profileApi.fetchPreference).not.toHaveBeenCalled()
   })
 })
