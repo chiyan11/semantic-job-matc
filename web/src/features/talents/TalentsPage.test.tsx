@@ -4,6 +4,7 @@ import { ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TalentsPage } from './TalentsPage'
+import { ApiError } from '../../shared/api/http'
 import type { ManagedJob, Role, SeekerProfile } from '../../shared/api/types'
 
 const talentsApi = vi.hoisted(() => ({ fetchTalents: vi.fn() }))
@@ -109,13 +110,20 @@ afterEach(() => {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const view = render(
     <ConfigProvider locale={zhCN}>
       <QueryClientProvider client={client}>
         <TalentsPage />
       </QueryClientProvider>
     </ConfigProvider>,
   )
+  return { client, ...view }
+}
+
+const publicPreference = {
+  targetTitle: '后端开发',
+  city: '杭州',
+  visibility: 'employers' as const,
 }
 
 describe('人才查询页面', () => {
@@ -162,5 +170,101 @@ describe('人才查询页面', () => {
     auth.user = seeker
     renderPage()
     expect(await screen.findByText('人才查询与收藏仅对招聘企业和管理员开放。')).toBeInTheDocument()
+  })
+
+  it('启用企业看到求职者公开的偏好，城市留空显示不限', async () => {
+    talentsApi.fetchTalents.mockResolvedValue({
+      items: [{ ...talent, preference: { ...publicPreference, city: '' } }],
+      total: 1,
+    })
+    renderPage()
+    expect(await screen.findByText('目标职位：后端开发')).toBeInTheDocument()
+    expect(screen.getByText('期望城市：不限')).toBeInTheDocument()
+    expect(screen.getByText('可见范围：向认证企业公开')).toBeInTheDocument()
+  })
+
+  it('企业看到公开偏好的岗位与城市；缺少偏好时整段隐藏但保留人才条目', async () => {
+    talentsApi.fetchTalents.mockResolvedValue({
+      items: [{ ...talent, preference: publicPreference }],
+      total: 1,
+    })
+    const { unmount } = renderPage()
+    expect(await screen.findByText('目标职位：后端开发')).toBeInTheDocument()
+    expect(screen.getByText('期望城市：杭州')).toBeInTheDocument()
+    expect(screen.getByText('可见范围：向认证企业公开')).toBeInTheDocument()
+    unmount()
+
+    talentsApi.fetchTalents.mockResolvedValue({ items: [talent], total: 1 })
+    renderPage()
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    expect(screen.queryByTestId('talent-preference')).toBeNull()
+    expect(screen.queryByText(/求职偏好/)).toBeNull()
+  })
+
+  it('私有偏好或管理员账号即使收到偏好字段也不展示', async () => {
+    talentsApi.fetchTalents.mockResolvedValue({
+      items: [{ ...talent, preference: { ...publicPreference, visibility: 'private' } }],
+      total: 1,
+    })
+    const { unmount } = renderPage()
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    expect(screen.queryByTestId('talent-preference')).toBeNull()
+    unmount()
+
+    auth.user = admin
+    talentsApi.fetchTalents.mockResolvedValue({
+      items: [{ ...talent, preference: publicPreference }],
+      total: 1,
+    })
+    renderPage()
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    expect(screen.queryByTestId('talent-preference')).toBeNull()
+  })
+
+  it('重复邀请返回 40900 时刷新邀请记录与个人统计，不自动重发并保留弹窗', async () => {
+    intentsApi.createInvitation.mockRejectedValue(new ApiError('资源冲突或重复', 409, 40900))
+    const { client } = renderPage()
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /邀\s*请/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: '发送邀请' }))
+
+    await waitFor(() => expect(intentsApi.createInvitation).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['invitations'] }))
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['my-stats'] })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByText('资源冲突或重复')).toBeInTheDocument()
+    // 不自动重发：只发生最初那一次请求
+    expect(intentsApi.createInvitation).toHaveBeenCalledTimes(1)
+  })
+
+  it('非冲突错误只提示，不刷新邀请记录与统计', async () => {
+    intentsApi.createInvitation.mockRejectedValue(new ApiError('服务器内部错误', 500, 50000))
+    const { client } = renderPage()
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /邀\s*请/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: '发送邀请' }))
+
+    await waitFor(() => expect(intentsApi.createInvitation).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('服务器内部错误')).toBeInTheDocument()
+    expect(invalidateSpy).not.toHaveBeenCalled()
+  })
+
+  it('附言超过 500 字时禁止发送', async () => {
+    renderPage()
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /邀\s*请/ }))
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByText('算法工程师（北京）')).toBeInTheDocument())
+    fireEvent.change(within(dialog).getByPlaceholderText('例如：方便本周三下午面试吗？'), {
+      target: { value: 'a'.repeat(501) },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: '发送邀请' }))
+
+    expect(await within(dialog).findByText('附言最多 500 字')).toBeInTheDocument()
+    expect(intentsApi.createInvitation).not.toHaveBeenCalled()
   })
 })

@@ -1,8 +1,8 @@
 # 测试报告
 
-> 2026-12-28 平台补测见[候选版验收记录](platform-acceptance.md)。该记录补充 O-1 的 Compose 验证、O-2 的独立模型复核和 O-3 的部分浏览器路径。
+> 2026-12-29 最终交付验收（偏好展示、邀请冲突刷新、三角色 81 项检查与 26 张截图）见第 10 节。2026-12-28 平台补测见[候选版验收记录](platform-acceptance.md)。该记录补充 O-1 的 Compose 验证、O-2 的独立模型复核和 O-3 的部分浏览器路径。
 
-维护人：毛兆乾（D） · 2026-12-28 · 代码基线：`main` `25b5148`（PR #9、#10 合入后）与本分支 `docs/d-post-merge-regression`（仅测试稳定性微调，未改业务代码）
+维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `a8e82a5`（含 PR #15、#17）+ 最终交付 PR #19（`feat/d-preference-display-invite-refresh`，已合并 `08dd3b2`）；第 2–6、9 节保留 2026-12-28 基线 `25b5148` 的实测记录，第 10 节为最终交付版本复测
 
 本报告只记录本机实际执行过的检查与结果；未执行的项在「未验证项与风险」中单独列出，不视为通过。后端检查、接口冒烟与合入后全量回归由 D 在 Windows 本机复跑；成员 B 的评测与接口测试见 [embedding-evaluation.md](embedding-evaluation.md) 与 [business.md](business.md)；成员 C 的前端与无头 Chrome 记录见 [team.md](team.md)；成员 A 的候选版验收见 [platform-acceptance.md](platform-acceptance.md)。
 
@@ -13,13 +13,13 @@
 | 操作系统      | Windows 11 x64（本机，内部版本 26300.10251）                                                                     |
 | Go            | 1.27.5，`C:\Users\Mzq\.local\go\bin\go.exe`                                                                       |
 | Node.js / npm | 22.24.0 / 10.9.9，`C:\Users\Mzq\.local\node`                                                                      |
-| PostgreSQL    | 16.4 便携版，`localhost:5432`，用户 `postgres`（无口令，仅本机回环）                                              |
+| PostgreSQL    | 16.4 便携版，`127.0.0.1:5432`（旧轮）/ `127.0.0.1:55432`（最终验收），用户 `postgres`（无口令，仅本机回环）                                              |
 | pgvector      | 0.8.6（拷入便携版 `lib` 与 `share\extension`）                                                                     |
 | 迁移工具      | `goose-db` v3.29.0，`C:\Users\Mzq\go\bin`（须在 PATH 中，否则接口集成测试报 `executable file not found`）        |
 | Lint          | golangci-lint v2.16.0                                                                                            |
-| 数据库        | 开发库 `jobmatc`（三演示账号 + 种子数据），测试库 `jobmatc_test`（仅测试使用），两库均已迁移到版本 4（12 张表）  |
-| 浏览器自动化  | 未安装 Playwright 等 E2E 工具；页面层为 Vitest 交互测试、成员 C 的无头 Chrome 记录；接口层为本报告第 5 节的回归脚本 |
-| Docker 引擎   | 本机不可用：Docker Desktop 安装因 Windows 虚拟化功能未启用而回滚，补丁与重启待完成，见 O-1                       |
+| 数据库        | 开发库 `jobmatc`（三演示账号 + 种子数据）、测试库 `jobmatc_test`（仅测试使用）与最终验收空库 `jobmatc_d_accept4`，均已迁移到版本 4（12 张表）  |
+| 浏览器自动化  | D 本机使用 playwright-core + Microsoft Edge 无头模式；页面层另有 Vitest 交互测试、成员 C 的无头 Chrome 记录；接口层为本报告第 5、10 节的回归脚本 |
+| Docker 引擎   | 本机不可用：客户端 29.10.2 已安装，但 `//./pipe/docker_engine` 不存在；VirtualMachinePlatform InstallState=1，`wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，需装 WSL2 后补做，见 O-1 |
 
 复现检查命令（PowerShell）：
 
@@ -205,7 +205,15 @@ npm run build
 | #8（测试报告与答辩材料，D03，D） | `docs/member-d-report`             | 已合并（`594e7e2`）                                                              |
 | #9（平台偏好迁移、独立启动与发布验收更新，A） | 平台特性分支             | 已合并（`ef1ad11`）                                                              |
 | #10（C 端求职流程、前端拆包等，C） | `feat/c-job-seeker-workflows`    | 已合并（`25b5148`）；含 C01/C02/C03 前端页面与拆包                               |
-| 本轮文档分支（D，合入后回归记录） | `docs/d-post-merge-regression`   | 本报告所在 PR，待评审                                                             |
+| #15（求职偏好接口与个人表单，B/C） | `feat/c-job-seeker-preferences` | 已合并（`f71d07d`） |
+| #17（邀请统计与 40900 冲突刷新，C） | C 回归分支 | 已合并至 `main` `a8e82a5`；final 交付分支基于 `a8e82a5` |
+| #12（旧轮合入后回归与文档，D） | `docs/d-post-merge-regression` | 已合并（`f88a732`） |
+| #13（旧轮最终交付材料，D） | `docs/d-final-deliverables` | 已合并（`002d39e`） |
+| #14（求职偏好接口与企业可见性，B） | `feat/member-b-preference-demo` | 已合并（`d6bc7db`） |
+| #15（求职偏好个人表单，C） | `feat/c-job-seeker-preferences` | 已合并（`f71d07d`） |
+| #16（C 合入后记录，C） | `docs/c-post-preference-merge` | 已合并（`15796c3`） |
+| #17（邀请统计与 40900 冲突刷新，C） | `feat/c-profile-invite-stats-conflicts` | 已合并（`a8e82a5`）；最终交付分支基于 `a8e82a5` |
+| 最终交付 PR（D，偏好展示 + 邀请冲突刷新 + 最终验收） | `feat/d-preference-display-invite-refresh` | **已合并（PR #19，合并提交 `08dd3b2`）**；backend、frontend、integration 三项 CI 均 success；本报告第 10 节 |
 
 > `integration` job 在 GitHub 托管 runner 上以 Docker 引擎执行了 `docker compose up --build --wait` 并校验健康接口与首页，属于容器冷启动的 CI 证据；A 另在候选环境完成独立项目空卷冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)）。D 本机仍没有 Docker 引擎（见 O-1）。
 
@@ -213,21 +221,107 @@ npm run build
 
 | 编号 | 项                                                    | 现状                                                                                                                                                                                                                                                                                                  | 影响 / 下一步                                                                                          |
 | ---- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| O-1  | D02 Docker Compose 本机冷启动与三角色浏览器回归       | 本机 Docker Desktop 安装因 Windows 虚拟化功能（VirtualMachinePlatform）未启用而回滚；已下载候选累积更新 KB5143579 待安装并需重启系统后启用该功能，再重装 Docker Desktop 才能启动引擎。A 已在候选环境完成 Compose 独立项目空卷冷启动与三角色冒烟，CI `integration` 通过；D 尚未在本机复跑          | 系统补丁与重启由用户完成后，D 重装 Docker Desktop，按 [release.md](release.md) 执行冷启动并补三角色实操记录交 A 验收                                              |
+| O-1  | D02 Docker Compose 本机冷启动与三角色浏览器回归       | 本机已安装 Docker 客户端 29.10.2，但 daemon 管道 `//./pipe/docker_engine` 不存在；`VirtualMachinePlatform` InstallState=1（已启用），`wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，需先安装 WSL2 才能启动 Docker 引擎。A 已在候选环境完成 Compose 独立项目空卷冷启动与三角色冒烟，CI `integration` 通过；D 尚未在本机复跑（2026-12-29 复核仍受阻） | 系统安装 WSL2 后由 D 启动 Docker 引擎，按 [release.md](release.md) 执行冷启动并补三角色实操记录交 A 验收 |
 | O-2  | B04 真实模型独立复验（要求 6）                        | **已关闭（D 独立复验完成）**：D 在本机搭建 Python 3.11.9 + onnxruntime 1.20.1 + tokenizers 0.21.4 环境，校验模型与分词器 SHA-256 后运行适配器，两轮 `TestQwenEvaluation`/`TestMetrics` 均 PASS（未跳过），语义 Recall@3/MRR@3=1.00、关键词 0.25，排名与 B/A 记录一致；详见第 6 节 | 答辩可用 D 本机记录（`b04-run1.txt`、`b04-run2.txt`）；仍不得把 `hash` 联调结果说成语义效果                                        |
-| O-3  | 完整浏览器端到端回归                                  | 已由 D 补充：playwright-core 驱动本机 Edge 无头模式完成开发库只读走查 19 步（57 s）与独立空库完整流程彩排 30 步（78 s，含三角色业务闭环与截图 30 张），console error 0、失败响应 0；见 [rehearsal-record.md](rehearsal-record.md) 与 `docs/screenshots/`                                        | 答辩前现场人工口头讲解仍需四位成员实际彩排一次                                                        |
+| O-3  | 完整浏览器端到端回归                                  | 已由 D 补充：playwright-core 驱动本机 Edge 无头模式完成开发库只读走查 19 步（57 s）、独立空库完整流程彩排 30 步（78 s、30 张截图），以及 2026-12-29 最终验收 26 步 81 项检查（26 张截图、0 失败），console error 0、未预期失败响应 0；见 [rehearsal-record.md](rehearsal-record.md)、第 10 节与 `docs/screenshots/final-2026-12-29/` | 答辩前现场人工口头讲解仍需四位成员实际彩排一次                                                        |
 | O-4  | C 负责的职位管理、意向/邀请收发箱、单位与职位详情页面 | 已随 PR #10 合入（`25b5148`）；D 已完成页面层回归：职位详情、单位主页、职位管理（6 条职位且索引就绪）、收发箱（申请/邀请发送、接受、撤回入口与状态展示、双栏计数）、切换账号无残留，并留存截图                                                                                              | 页面走查已完成；无遗留                                                                                 |
 | O-5  | 要求 4「不同城市」核对                                | 招聘会页面以标签展示城市，列表由后端 `ORDER BY event_date DESC, id DESC` 排序，过去日期标注「已结束」；页面没有城市筛选控件；本轮接口回归确认多城市与日期降序                                                                                                                                         | 若验收要求按城市筛选，需新增前后端改动并另提 PR；当前按「展示不同城市、日期降序、过去提示」复验        |
 | O-6  | 主包体积提示                                          | 已消除：C03 按路由拆包后主脚本 433.88 kB（gzip 141.55 kB），构建无 >500 kB 提示                                                                                                                                                                                                                       | 已关闭                                                                                               |
-| O-7  | B03 求职偏好                                          | 迁移 00004、隐私约束与本地迁移/隐私测试已合入；HTTP 接口（本人 GET/PUT/DELETE、人才与收藏查询）尚未上线，前端未接入，当前不可调用                                                                                                                                                                    | 不纳入本轮测试范围；B03 接口落地后由 C 接前端并补未公开/公开/撤销公开三态与跨账号联测                |
-| O-8  | 测试数据清理                                          | 本轮回归产生数据已用 SQL 清理（用户 4、职位 7/8、邀请 3/5/6、申请 1/3/4、向量），各业务表恢复种子计数；审计日志按只追加原则保留 66 条，未删除                                                                                                                                                          | 演示前如需纯净审计，请使用独立空演示库而非清理现有库                                                  |
+| O-7  | B03 求职偏好                                          | **已关闭（2026-12-29 最终验收通过）**：个人中心表单（保存/刷新回填/清除/二次确认）与人才页、「收藏的人才」两处企业展示已接入；验收覆盖未设置隐藏、公开可见（企业 API 可见、管理员不可见）、城市留空显示「不限」、私有立即隐藏且条目/收藏保留、清除后表单清空，以及停用/管理员不展示、不产生额外偏好请求；详见第 10 节 | 已关闭；新增企业展示与冲突刷新回归由本分支提交并在独立库复测通过 |
+| O-8  | 测试数据清理                                          | 2026-12-28 回归数据已用 SQL 清理（用户 4、职位 7/8、邀请 3/5/6、申请 1/3/4、向量）；2026-12-29 最终验收改用独立空库 `jobmatc_d_accept4`，不触碰开发库与演示种子，审计日志按只追加原则保留在各验收库内 | 演示前如需纯净审计，请使用独立空演示库而非清理现有库                                                  |
 
 ## 9. 复验结论（D 视角）
 
-- 看板要求 1（个人求职）中 D 复测部分：接口回归覆盖申请提交 201、重复 409、撤回 200、越权处理 403、企业接受/拒绝 200、跨企业处理 404、双方统计一致；页面层已在独立彩排完成投递申请、接受邀请、双栏计数展示与账号切换无残留。通过（个人偏好三态待 B03 接口）。
+- 看板要求 1（个人求职）中 D 复测部分：接口回归覆盖申请提交 201、重复 409、撤回 200、越权处理 403、企业接受/拒绝 200、跨企业处理 404、双方统计一致；页面层已在独立彩排完成投递申请、接受邀请、双栏计数展示与账号切换无残留。2026-12-29 最终验收补齐偏好四态（未设置/公开/私有/清除）、企业两处展示与 40900 刷新不重发（第 10 节）。通过。
 - 看板要求 2（企业招聘）：人才页邀请本轮复验通过——只能对开放职位发邀请、两家企业交叉访问被归属校验拦截（404）、重复 409、权限 403、非法状态 400、企业撤回 200、关闭职位不出现在推荐结果；企业不能替求职者处理邀请（403）；统计口径一致。页面层完成邀请发送、接受申请与状态回显。通过。
 - 看板要求 3（就业指南）：1501 字长文创建后完整返回，修改、分类筛选、删除（后 404）正常；页面层完成 8 段长文换行完整显示、分类切换与编辑生效；普通用户写操作 403。通过。
 - 看板要求 4（招聘会不同城市、日期排序、过去场次提示）：接口回归确认多城市与日期降序，非法日期 400（40061）；页面层确认北京/天津/广州三城市标签、日期降序、过去场次「已结束」与编辑保存；页面无城市筛选，见 O-5。展示与排序通过，城市筛选未提供。
 - 看板要求 5（后台管理）：管理员编辑资料回读一致、停用即时生效（旧会话 403/40301）、停用后登录拒绝、恢复后旧令牌 401/40102、重新登录成功；资讯/招聘会/兼职增改删与刷新正常；匿名 401、普通角色写操作 403、非管理员访问后台被拒；审计可查各动作。页面层与接口层均通过。
 - 看板要求 6（实时语义推荐）：`hash-v1` 链路（返回 3 条、空文本 400、企业 403、页面展示占位警告）通过；真实模型已由 D 在本机独立复验（第 6 节，O-2 关闭）。
 - 历史项：D01 后台编辑与账号恢复（PR #4）、人才页邀请（PR #7）均已合入并复验；本轮新发现产品缺陷 0 条；测试脚本/环境问题与交付产物问题（E-1~E-5，见 [test-evidence.md](test-evidence.md)）均已修正并复测；仓库内嵌前端旧产物（E-3）已按当前源码重建并提交。
+## 10. 2026-12-29 最终交付验收（偏好展示、邀请冲突刷新与三角色复测）
+
+### 10.1 环境与版本
+
+- 代码基线：`main` `a8e82a5`（含 PR #15 求职偏好接口/个人表单与 PR #17 邀请统计、40900 冲突刷新）+ 最终交付分支 `feat/d-preference-display-invite-refresh`（PR #19，合并提交 `08dd3b2`）。
+- 数据库：本机便携 PostgreSQL 16.4 + pgvector 0.8.6，`127.0.0.1:55432`；验收使用独立空库 `jobmatc_d_accept4`，按顺序执行 11 组迁移至 goose 版本 4 并播种三次演示账号（`seeker@demo.local`、`employer@demo.local`、`admin@demo.local`，密码 `demo1234`），验收过程新注册第二家企业 `emp2-accept@demo.local`。
+- 服务：当前源码重新构建内嵌前端 `server/internal/webui/dist` 后编译 `server/bin/server-d.exe`，监听 `127.0.0.1:18085`，`APP_ENV=development`、`EMBEDDING_PROVIDER=hash`、`EMBEDDING_MODEL=hash-v1`、`EMBEDDING_DIM=256`、`SEED_DEMO=true`。
+- 自动化脚本：Playwright（playwright-core + 本机 Microsoft Edge 无头模式，1440×900）执行 `docs/final-acceptance.js`，原始结果 `docs/final-acceptance-report.json`；执行记录见 [rehearsal-record.md](rehearsal-record.md) 末节。
+
+### 10.2 自动化检查（D 本机，2026-12-29）
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| 前端代码规范 | `npm run lint` | 退出码 0，无报错 |
+| 前端单测 | `npm run test` | **19 个测试文件、71 条用例全部通过**；较上一轮新增 25 条，其中 `TalentsPage.test.tsx` 9 条、`ProfilePage.test.tsx` 7 条 |
+| 前端构建 | `npm run build` | 通过；按路由分包（含新增 `TalentPreferenceDisplay` 分包） |
+| 内嵌前端 | `npm run build -- --outDir ../server/internal/webui/dist --emptyOutDir` | 成功，`server/internal/webui/dist` 已按最新源码重建并随分支提交 |
+| 后端静态检查 | `go vet ./...` | 无输出，退出码 0 |
+| 后端测试（测试库） | `go test -count=1 ./...`（`TEST_DATABASE_URL` 指向 `jobmatc_test`） | 8 个含测试包全部 `ok`；顶层测试 **34 个 PASS、0 SKIP**，`PASS` 记录 59 条 |
+| 后端 Lint | `golangci-lint run ./...` | 0 issues |
+| 后端编译 | `go build -o bin\server-d.exe ./cmd/server` | 通过 |
+
+本轮前端实现要点：新增 `web/src/features/talents/TalentPreferenceDisplay.tsx`，仅当当前用户为启用状态的企业且偏好 `visibility === 'employers'` 时渲染「求职偏好」标签区（目标职位、期望城市 `trim()` 为空时显示「不限」、可见范围「向认证企业公开」）；其他角色、停用账号、私有或缺少偏好时返回 `null` 且不发起偏好请求。人才页列表接入该组件；`InviteModal` 在 40900 冲突时失效 `['invitations']` 与 `['my-stats']`、保留弹窗与附言、提示错误且不自动重发。个人中心「收藏的人才」接入同一组件。
+
+### 10.3 独立库真栈验收（26 步、81 项检查，0 失败）
+
+`docs/final-acceptance.js` 在 `jobmatc_d_accept4` 上执行 26 个步骤，汇总 **checks=81、failures=0、consoleErrors=0、pageErrors=0、badResponses=0**；因脚本刻意触发重复邀请 409，浏览器网络层产生的 1 条预期内 console error 单独计入 expectedConsoleErrors，不计为缺陷。
+
+**A. 求职偏好展示与隐私四态（a1–a9 截图）**
+
+| 场景 | 预期 / 实际结果 |
+| --- | --- |
+| 未设置偏好 | 人才页卡片不显示求职偏好标签；API 对企业返回空偏好 |
+| 公开偏好（目标职位 + 期望城市） | 企业人才页显示「求职偏好」及目标职位、城市、可见范围；企业 API `GET /api/talents` 可读到公开偏好；管理员 API 与页面均不可见 |
+| 期望城市留空 | 企业页面城市位置显示「不限」 |
+| 切换为私有 | 页面立即隐藏偏好；人才条目与收藏关系仍保留（`GET /api/talents`、`GET /api/favorites?type=talent` 行为断言） |
+| 清除偏好 | 个人中心表单回到空值；企业两处均不显示 |
+| 管理员人才页 | 不显示偏好且不显示邀请按钮 |
+| 企业收藏人才 | 「收藏的人才」卡片显示同一公开偏好；私有/缺失时隐藏 |
+| 停用或非企业身份 | 不展示偏好，不推断、不请求偏好接口（由 Vitest 用例覆盖） |
+
+**B. 企业邀请与 40900 冲突恢复（b1–b4 截图）**
+
+| 场景 | 预期 / 实际结果 |
+| --- | --- |
+| 首次向人才发送邀请（附言） | 201 创建成功，个人统计与邀请列表刷新 |
+| 同一职位重复邀请 | 409 + `code=40900`；浏览器窗口内 POST 仅 1 次（不自动重发）；弹窗与已填附言保留，截图含 toast「资源冲突或重复」；前端失效 `['invitations']` 与 `['my-stats']` 后展示最新状态 |
+| 离开人才页后通过收发箱/个人中心入口 | `/intents` 发出的招聘邀请 1 条、`/profile` 发出的招聘邀请 1 条；企业/求职者双方 `GET /api/invitations` 返回同一 id，双方统计各 1 |
+| 无开放职位 | 邀请弹窗提示并禁用「发送邀请」 |
+| 附言 501 字 | 接口返回 400 / `code=40000`，页面按附件限制阻止发送 |
+| 权限与边界 | 管理员/求职者调用邀请接口 403；两家企业跨改与跨用职位均被拒绝（403/404），`/api/jobs/mine` 仅返回本单位职位 |
+
+**C. 三角色全流程与系统验收（c0–c12 截图）**
+
+| 场景 | 预期 / 实际结果 |
+| --- | --- |
+| 新注册企业乙 `emp2-accept@demo.local` | 201；两家企业职位、申请、邀请互相隔离 |
+| 求职者投递、企业处理 | UI 投递申请，企业接受/拒绝/撤回；求职者接受/拒绝邀请、撤回申请、撤回邀请均成功回显 |
+| 统计口径 | 求职者 `intentsSent=3`、`invitationsReceived=4`；企业甲 `jobsPublished=6`、`intentsReceived=1`、`invitationsSent=2`、`favorites=1`；企业乙 `jobsPublished=2`、`intentsReceived=2`、`invitationsSent=2` |
+| 关闭职位 | 不再接受新申请/邀请；历史申请与邀请记录仍保留可查 |
+| 语义推荐（hash-v1） | 结果按相似度降序（0.35058、0.1675、0.1616、0、0、-0.033）；关键词查询「做过推荐系统」返回 0 条，语义查询返回 6 条；已关闭职位 id 7、4 被排除；UI 推荐卡片可跳转职位详情 |
+| 后台资料与停用恢复 | 管理员编辑用户资料回读后还原；停用 `emp2` 后旧令牌请求返回 401/403（40301），重新登录 403/40301；恢复后旧令牌仍失效、重新登录 200；普通用户写操作 403、匿名 401 |
+| 内容管理 CRUD | 资讯、招聘会、兼职增改删成功；招聘会非法日期 400；刷新后列表一致 |
+| 审计日志 | API 包含 `preference.update`/`preference.delete`、`admin.user.disabled`、`admin.user.profile.update`、`news.*`/`jobfair.*`/`parttime.*`；UI 审计页首屏展示最新记录（每页 8 条，完整动作由 API 校验） |
+
+> 关于真实模型：本节推荐验证使用 `hash-v1` 占位模型，只证明链路、排序与过滤；真实语义效果以第 6 节 D 本机 B04 独立复验（语义 Recall@3/MRR@3=1.00）为准，不将 hash 结果表述为语义效果。
+
+### 10.4 验收脚本、报告与截图
+
+- 脚本：`docs/final-acceptance.js`（工作副本 `D:\ruanjian\d-regression\ui\final-acceptance.js`）。
+- 结果：`docs/final-acceptance-report.json`（26 steps / 81 checks / 0 failures / 0 console errors / 0 page errors / 0 bad responses）。
+- 截图：`docs/screenshots/final-2026-12-29/` 共 **26 张**，按 `a1–a9`（偏好四态与两处展示）、`b1–b4`（重复邀请冲突、附言保留、邀请记录与禁用态）、`c0–c12`（三角色流程、关闭职位历史、推荐 hash 与详情、内容 CRUD、审计）编号。
+- 脚本执行期间的兼容性修正：Ant Design Tabs 隐藏面板仍保留 DOM，条目选择器改为 `.ant-tabs-tabpane-active .ant-list-item`；偏好保存按钮采用精确匹配避免命中「清除已保存偏好」；409 冲突的网络错误日志按预期单列统计。均仅为测试脚本调整，不改产品断言。
+
+### 10.5 Docker 冷启动复核（O-1，仍受阻）
+
+- `docker version` 可显示客户端 29.10.2，但连接 `//./pipe/docker_engine` 失败，说明本机 Docker daemon 未运行。
+- `Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform` 显示 `InstallState=1`（已启用）；但 `wsl --status` 提示未安装适用于 Linux 的 Windows 子系统。因此本机缺 WSL2，Docker Desktop Linux 引擎无法启动，O-1 仍为受阻状态，**不计为通过**。
+- 当前容器冷启动证据：CI `integration`（`docker compose up --build --wait` 校验健康与首页）与 A 的候选环境独立空卷冷启动记录（[platform-acceptance.md](platform-acceptance.md)）。
+
+### 10.6 最终验收结论
+
+- 2026-12-29 最终交付版本在独立空库真栈上 81 项检查全部通过、26 张截图留存、未预期 console/page error 与失败响应均为 0；新发现产品缺陷 0 条。
+- **O-7（B03 求职偏好）关闭**：四态与两处企业展示、管理员/停用不可见、清除保留条目与收藏均已实测通过。
+- **O-1 保留**：本机 WSL2 未安装、Docker daemon 不可用，容器冷启动仍由 A 候选环境与 CI 证明。
+- 仍需人工完成：正式答辩前四位成员按 [report.md](report.md) 6.3 与 [rehearsal-record.md](rehearsal-record.md) 组织一次现场口头彩排。

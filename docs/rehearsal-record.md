@@ -59,7 +59,7 @@ cd ..\server; go build -o bin\server-d.exe ./cmd/server
 
 | 验收项 | 彩排覆盖 | 结论 |
 | --- | --- | --- |
-| 要求 1 个人求职 | 资料/简历展示、语义推荐、投递职位、接受企业邀请、切换账号无残留（另：接口回归覆盖撤回、企业处理、越权拒绝、双方统计） | 页面通过（个人偏好三态待 B03 接口） |
+| 要求 1 个人求职 | 资料/简历展示、语义推荐、投递职位、接受企业邀请、切换账号无残留（另：接口回归覆盖撤回、企业处理、越权拒绝、双方统计） | 页面通过（旧轮；个人偏好四态与两处企业展示已由 2026-12-29 最终验收补齐） |
 | 要求 2 企业招聘 | 企业资料、职位管理、人才查询与发邀请、处理申请、统计（另：接口回归覆盖两家企业交叉访问、关闭职位、重复/非法附言等） | 通过 |
 | 要求 3 就业指南 | 长文换行完整显示、分类切换、发布/编辑/删除（删除由接口回归与 Vitest 覆盖） | 通过 |
 | 要求 4 招聘会 | 三城市标签、日期降序、过去场次「已结束」、编辑保存；页面无城市筛选 | 展示/排序/提示通过；城市筛选缺口见 O-5 |
@@ -82,3 +82,15 @@ node rehearsal.js http://127.0.0.1:18081 D:\ruanjian\semantic-job-matc\docs\scre
 ```
 
 > 重跑需先按上文「环境重建步骤」重置 `jobmatc_rehearsal`（脚本假定空库，申请与邀请计数从 0 开始）。
+## 最终交付验收 · 2026-12-29（独立空库 + 偏好展示/邀请冲突/三角色复测）
+
+- 环境：`main` `a8e82a5` + 分支 `feat/d-preference-display-invite-refresh`（已通过 PR #19 合并至 `main` `08dd3b2`）；便携 PostgreSQL 16.4 + pgvector 0.8.6（`127.0.0.1:55432`）；独立空库 `jobmatc_d_accept4` 从空库执行 11 组迁移至版本 4 并播种三演示账号；内嵌前端重建后的 `server/bin/server-d.exe` 运行于 `127.0.0.1:18085`，`hash-v1`。
+- 执行：`node docs/final-acceptance.js`（工作副本 `D:\ruanjian\d-regression\ui\final-acceptance.js`），Playwright + 本机 Microsoft Edge 无头模式 1440×900；报告 `docs/final-acceptance-report.json`。
+- 时间：2026-12-29 14:15:11–14:16:37（本机 UTC+8，共 85.6 s；原始 UTC 06:15:11–06:16:37）。
+- 结果：**26 步、81 项检查、0 失败、26 张截图**；`consoleErrors=0`、`pageErrors=0`、`badResponses=0`；预期内 409 冲突网络日志 1 条单列于 `expectedConsoleErrors`。
+- 覆盖步骤与截图（`docs/screenshots/final-2026-12-29/`）：
+  - `a1–a9`：未设置偏好隐藏 → 公开后企业人才页/收藏人才两处展示（目标职位、期望城市、可见范围）→ 城市留空显示「不限」→ 切回私有立即隐藏且条目/收藏保留 → 清除后个人中心表单清空 → 管理员人才页无偏好且无邀请按钮；同时校验 `GET /api/talents`、`GET /api/favorites?type=talent` 可见性与管理员不可见。
+  - `b1–b4`：首次邀请 201 → 同职位重复邀请 409/40900 弹出冲突提示（弹窗与附言保留、窗口内 POST 仅 1 次、不自动重发）→ 企业「发出的招聘邀请」与求职者「收到的招聘邀请」各 1 条且 ID 一致 → 无开放职位时禁用发送；501 字附言 API 400/40000。
+  - `c0–c12`：新注册企业乙、跨企业 403 与 `/api/jobs/mine` 隔离；求职者投递、双方接受/拒绝/撤回与统计（seeker `intentsSent=3`、`invitationsReceived=4`；em1 `jobsPublished=6`、`intentsReceived=1`、`invitationsSent=2`、`favorites=1`；em2 `jobsPublished=2`、`intentsReceived=2`、`invitationsSent=2`）；关闭职位阻塞新申请/邀请且历史保留；hash-v1 推荐按分数降序（0.35058 … -0.033）、关键词查询 0 条、语义 6 条、已关闭职位排除、卡片跳转详情；管理员资料回读还原、停用旧令牌失效且登录 403/40301、恢复后旧令牌仍失效新登录 200；资讯/招聘会/兼职 CRUD 与非法日期 400、普通用户写 403、刷新一致；审计 API 含偏好/用户/内容动作、审计页首屏展示最新记录。
+- Docker 冷启动复核仍受阻（未计为通过）：本机 `docker version` 有客户端 29.10.2，但 daemon 管道 `//./pipe/docker_engine` 不存在；`VirtualMachinePlatform` InstallState=1，但 `wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，需先安装 WSL2。容器证据仍为 CI `integration` 与 A 候选环境冷启动。
+- 尚未完成：四位成员现场口头彩排/讲解仍未组织；本记录仅证明脚本化真栈验收完成，不替代现场人工彩排。

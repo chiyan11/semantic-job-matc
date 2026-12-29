@@ -1,0 +1,666 @@
+{
+  "base": "http://127.0.0.1:18085",
+  "startedAt": "2026-12-29T06:15:11.974Z",
+  "steps": [
+    {
+      "name": "a1-employer-talent-private.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "a2-employer-favorites-private.png",
+      "url": "http://127.0.0.1:18085/profile"
+    },
+    {
+      "name": "a3-seeker-preference-public.png",
+      "url": "http://127.0.0.1:18085/profile"
+    },
+    {
+      "name": "a4-employer-talent-public.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "a5-employer-favorites-public.png",
+      "url": "http://127.0.0.1:18085/profile"
+    },
+    {
+      "name": "a6-employer-talent-unlimited.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "a7-employer-talent-private-again.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "a8-seeker-preference-cleared.png",
+      "url": "http://127.0.0.1:18085/profile"
+    },
+    {
+      "name": "a9-admin-talent-no-preference.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "b1-invite-conflict.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "b2-employer-sent-invites.png",
+      "url": "http://127.0.0.1:18085/intents"
+    },
+    {
+      "name": "b3-seeker-invitations.png",
+      "url": "http://127.0.0.1:18085/intents"
+    },
+    {
+      "name": "b4-no-open-job-disabled.png",
+      "url": "http://127.0.0.1:18085/talents"
+    },
+    {
+      "name": "c0-emp2-manage-own-jobs.png",
+      "url": "http://127.0.0.1:18085/jobs/manage"
+    },
+    {
+      "name": "c1-seeker-apply.png",
+      "url": "http://127.0.0.1:18085/jobs/7"
+    },
+    {
+      "name": "c2-seeker-invitations-resolved.png",
+      "url": "http://127.0.0.1:18085/intents"
+    },
+    {
+      "name": "c3-emp2-intents.png",
+      "url": "http://127.0.0.1:18085/intents"
+    },
+    {
+      "name": "c4-employer1-profile-stats.png",
+      "url": "http://127.0.0.1:18085/profile"
+    },
+    {
+      "name": "c5-closed-job-history.png",
+      "url": "http://127.0.0.1:18085/intents"
+    },
+    {
+      "name": "c6-recommend-hash.png",
+      "url": "http://127.0.0.1:18085/recommend"
+    },
+    {
+      "name": "c7-recommend-detail.png",
+      "url": "http://127.0.0.1:18085/jobs/1"
+    },
+    {
+      "name": "c8-admin-overview.png",
+      "url": "http://127.0.0.1:18085/admin"
+    },
+    {
+      "name": "c9-admin-disabled.png",
+      "url": "http://127.0.0.1:18085/admin"
+    },
+    {
+      "name": "c10-admin-news.png",
+      "url": "http://127.0.0.1:18085/news"
+    },
+    {
+      "name": "c11-job-fairs-parttime.png",
+      "url": "http://127.0.0.1:18085/job-fairs"
+    },
+    {
+      "name": "c12-admin-audit.png",
+      "url": "http://127.0.0.1:18085/admin"
+    }
+  ],
+  "checks": {
+    "seekerUiLogin": true,
+    "employer2Registered": true,
+    "preferenceStartsEmpty": true,
+    "emptyPreferenceHiddenTalents": true,
+    "employerFavoriteTalent": true,
+    "emptyPreferenceHiddenFavorites": true,
+    "apiEmptyPreferenceOmitted": true,
+    "seekerSavePublic": true,
+    "apiEmployerSeesPreference": true,
+    "apiAdminNoPreference": true,
+    "apiFavoriteSeesPreference": true,
+    "talentsShowsPublicPreference": true,
+    "favoritesShowsPublicPreference": true,
+    "seekerSaveBlankCity": true,
+    "blankCityShowsUnlimited": true,
+    "seekerSavePrivate": true,
+    "apiPrivateOmitted": true,
+    "privateHiddenTalentsKeepsEntry": true,
+    "privateHiddenFavoritesKeepsEntry": true,
+    "preferenceDeleted": true,
+    "preferenceFormCleared": true,
+    "adminCannotSeePreferenceOrInvite": true,
+    "preferenceRestorePublic": true,
+    "firstInviteCreated": true,
+    "duplicateInvite40900": true,
+    "conflictNoAutoResend": true,
+    "conflictKeepsDialogAndMessage": true,
+    "employerSentInviteCountOne": true,
+    "employerProfileInviteStatOne": true,
+    "apiInviteSameRecordBothSides": true,
+    "apiInviteStatsOneEach": true,
+    "seekerSeesInvite": true,
+    "employer2CreatesJobs": true,
+    "noOpenJobDisablesSend": true,
+    "apiMessage501Rejected": true,
+    "crossCompanyModifyDenied": true,
+    "employer2UpdatesOwnJob": true,
+    "mineListsIsolated": true,
+    "emp2ManageShowsOwnOnly": true,
+    "seekerAppliesViaUi": true,
+    "applySeedJobs": true,
+    "extraInvitesCreated": true,
+    "seekerAcceptsInviteUi": true,
+    "seekerRejectsInviteUi": true,
+    "seekerWithdrawsApplyUi": true,
+    "employerAcceptsApplyUi": true,
+    "employerRejectsApplyUi": true,
+    "employerWithdrawsInviteUi": true,
+    "seekerStatsConsistent": true,
+    "employer1StatsConsistent": true,
+    "employer2StatsConsistent": true,
+    "closedJobBlocksNewApplyAndInvite": true,
+    "closedJobKeepsHistory": true,
+    "closeJobAForRecommendation": true,
+    "recommendOk": true,
+    "recommendScoresDescending": true,
+    "recommendExcludesClosedJob": true,
+    "keywordVsSemanticRecorded": true,
+    "recommendUiShowsModelVersion": true,
+    "recommendDetailJump": true,
+    "adminEditProfilePersisted": true,
+    "adminRestoresSeekerBio": true,
+    "disabledUserOldTokenRejected": true,
+    "disabledUserLoginRejected": true,
+    "restoredOldTokenStillInvalid": true,
+    "restoredLoginWorks": true,
+    "newsCreatedBothCategories": true,
+    "newsUpdated": true,
+    "newsCategoryFilter": true,
+    "jobFairsCreateAndInvalidDate": true,
+    "jobFairUpdated": true,
+    "partTimeCreated": true,
+    "partTimeUpdated": true,
+    "normalUserWritesDenied": true,
+    "jobFairPageShowsPastTagAndOrder": true,
+    "jobFairPageShowsEditedVenue": true,
+    "partTimePageShowsUpdatedSalary": true,
+    "jobFairRefreshPersists": true,
+    "contentDeleted": true,
+    "newsGoneAfterRefresh": true,
+    "auditContainsKeyActions": true
+  },
+  "apiChecks": [
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/auth/me/preference",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/talents",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/favorites?type=talent",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/talents",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/talents",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/favorites?type=talent",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/talents",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/favorites?type=talent",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me/preference",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/auth/me/preference",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/invitations",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/stats/me",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/invitations",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/stats/me",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/7/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/8/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/7/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/8/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/2/invitations",
+      "status": 400,
+      "code": 40000
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/7",
+      "status": 400,
+      "code": 40000
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/7/status",
+      "status": 404,
+      "code": 40400
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/8",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs/mine",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs/mine",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/4/intents",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/8/intents",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/7/invitations",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/8/invitations",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/3/invitations",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/stats/me",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/stats/me",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/stats/me",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/4/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/4/intents",
+      "status": 404,
+      "code": 40400
+    },
+    {
+      "method": "POST",
+      "path": "/api/jobs/4/invitations",
+      "status": 404,
+      "code": 40400
+    },
+    {
+      "method": "GET",
+      "path": "/api/intents",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/jobs/7/status",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/jobs?q=%E5%81%9A%E8%BF%87%E6%8E%A8%E8%8D%90%E7%B3%BB%E7%BB%9F",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/recommend",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users/2/profile",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "status": 403,
+      "code": 40301
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 403,
+      "code": 40301
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "status": 401,
+      "code": 40102
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/news",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/news",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/news/3",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/news?category=%E8%81%8C%E5%9C%BA%E8%B5%84%E8%AE%AF",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/news?category=%E7%83%AD%E7%82%B9%E8%B5%84%E8%AE%AF",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/job-fairs",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/job-fairs",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/job-fairs",
+      "status": 400,
+      "code": 40061
+    },
+    {
+      "method": "PUT",
+      "path": "/api/job-fairs/4",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/part-time-jobs",
+      "status": 201,
+      "code": 0
+    },
+    {
+      "method": "PUT",
+      "path": "/api/part-time-jobs/3",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "POST",
+      "path": "/api/news",
+      "status": 403,
+      "code": 40300
+    },
+    {
+      "method": "PUT",
+      "path": "/api/job-fairs/1",
+      "status": 403,
+      "code": 40300
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/part-time-jobs/1",
+      "status": 403,
+      "code": 40300
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/news/3",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/news/4",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/job-fairs/3",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/job-fairs/4",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/part-time-jobs/3",
+      "status": 200,
+      "code": 0
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit-logs",
+      "status": 200,
+      "code": 0
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "badResponses": [],
+  "recommendation": {
+    "keywordTotal": 0,
+    "semantic": [
+      {
+        "id": 1,
+        "title": "推荐算法工程师",
+        "score": 0.35058391094207764
+      },
+      {
+        "id": 6,
+        "title": "全栈开发工程师",
+        "score": 0.16750630736351013
+      },
+      {
+        "id": 5,
+        "title": "机器学习实习生",
+        "score": 0.16162705903133934
+      },
+      {
+        "id": 2,
+        "title": "后端开发工程师（Go）",
+        "score": 0
+      },
+      {
+        "id": 3,
+        "title": "前端开发工程师（React）",
+        "score": 0
+      },
+      {
+        "id": 8,
+        "title": "验收-前端开发工程师",
+        "score": -0.03309517353773117
+      }
+    ],
+    "modelVersion": "hash-v1"
+  },
+  "auditChecks": {
+    "preferenceUpdate": true,
+    "preferenceDelete": true,
+    "userDisabled": true,
+    "userProfile": true,
+    "news": true,
+    "jobFair": true,
+    "partTime": true,
+    "uiShowsLatestAudit": true
+  },
+  "finishedAt": "2026-12-29T06:16:37.539Z",
+  "expectedConsoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "consoleErrorsCount": 0,
+  "pageErrorsCount": 0,
+  "badResponsesCount": 0,
+  "failures": []
+}

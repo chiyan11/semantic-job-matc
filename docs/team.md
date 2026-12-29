@@ -2,7 +2,7 @@
 
 维护人 李响（A） · 2026-12-29 · API 0.4.0 · 数据库 00004 · [平台验收记录](platform-acceptance.md) · [答辩讲稿与彩排表](platform-defense.md)
 
-**当前交付基线为 `a8e82a5`。** [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17) 已合入，邀请统计和冲突刷新已完成内嵌打包和双环境复测。下方 C01 提交时的评审状态和各成员历史记录按当时进度保留。
+**当前交付基线为 `1565ae5`。** [PR #19](https://github.com/chiyan11/semantic-job-matc/pull/19) 已合入，企业偏好展示与邀请冲突刷新已进入主分支。PR #20 同步了合入记录。下方各轮历史记录保留当时的结论。
 
 本页按指导书题目 3 的五项基本要求和 AI 第 6 项跟踪。状态依据仓库实现与本次本地测试，未收到的同学评审、外部服务评测或现场演示不计为完成。任务编号是仓库内引用，未向外部平台建单。
 
@@ -10,12 +10,12 @@
 
 | 要求 | 已有能力 | 缺口和验收方法 |
 | --- | --- | --- |
-| 1 个人求职 | 资料、简历、统计、职位查询、收藏和申请。单位公开详情、撤回申请与处理邀请接口已合入。B03 求职偏好读写和企业可见性已随 PR #14 合入 | C 已接入个人偏好表单并完成本地保存、刷新回填、撤销公开与切号隔离验证；本轮又补齐邀请统计与 40900 冲突刷新并完成本地实栈回归。D 仍待最终页面验收，其中企业人才列表和收藏人才的偏好展示尚未由 D 接入联验 |
-| 2 企业招聘 | 单位资料和统计、快速发布、人才检索和收藏。本单位职位维护、邀请和申请处理接口已合入，人才页可发送邀请 | C 已完成职位管理与收发箱前端本地验证，D 回归企业交叉访问及人才偏好可见性 |
-| 3 就业指南 | 职场与热点两类资讯发布、分类浏览、详情接口可用 | D 验证长文完整可读、分类筛选和修改后刷新 |
-| 4 招聘会 | 日期、地点、场馆和详情可展示，具备发布接口 | D 验证不同城市、日期排序及过去场次提示 |
-| 5 后台管理 | 用户启停和恢复、资料编辑、平台统计、审计、两类资讯/招聘会/兼职的增改删接口与页面已接入 | D 在最终版本验证修改后刷新、普通用户拒绝及审计追溯 |
-| 6 实时语义职位推荐 | 求职者即时查询、同模型过滤、pgvector 余弦排序、重建、Top-K 和版本展示。A 复跑 B 的本地真实模型小样本对照 | C 已完成推荐到职位的入口及占位模式提示本地验证。D 补现场复演，不得将 hash 联调作为语义效果 |
+| 1 个人求职 | 资料、简历、统计、职位查询、收藏和申请；B03 求职偏好读写、个人中心表单与企业两处展示已接入 | 2026-12-29 D 最终验收通过：偏好未设置/公开/城市空=不限/私有/清除四态、企业人才页与收藏人才两处展示、管理员/停用不可见、清除后条目与收藏保留 |
+| 2 企业招聘 | 单位资料和统计、快速发布、人才检索和收藏；职位管理、邀请与申请处理已接入；公开偏好仅启用企业可见 | D 最终验收通过：两家企业隔离、409/40900 冲突刷新与不重发、无开放职位禁用发送、501 字 400、关闭职位保留历史、双方邀请与申请状态/统计一致 |
+| 3 就业指南 | 职场与热点两类资讯发布、分类浏览、详情接口可用 | D 最终验收通过：长文换行完整、分类筛选与编辑同步、增改删与普通用户 403、非法/匿名拒绝 |
+| 4 招聘会 | 日期、地点、场馆和详情可展示，具备发布接口 | D 最终验收通过：多城市、日期降序、过去场次「已结束」、非法日期 400、兼职增改删；无城市筛选控件（O-5） |
+| 5 后台管理 | 用户启停和恢复、资料编辑、平台统计、审计、两类资讯/招聘会/兼职的增改删接口与页面已接入 | D 最终验收通过：资料修改回读还原、停用旧令牌 401/403 且登录 403/40301、恢复后旧令牌仍失效新登录 200、普通用户写 403、刷新一致、审计动作齐全 |
+| 6 实时语义职位推荐 | 求职者即时查询、同模型过滤、pgvector 余弦排序、重建、Top-K 和版本展示；D 本机独立复验真实模型小样本 | D 最终验收确认 hash-v1 排序、关键词空结果、已关闭职位排除与详情跳转；真实语义效果以 B04 复验（语义 Recall@3/MRR@3=1.00）为准，不将 hash 联调作为语义效果 |
 
 ## 任务看板
 
@@ -32,13 +32,13 @@
 | A05 | A，D 配合 | `a8e82a5` 基线的候选包本机通过，待评审与联合彩排 | [Windows 与 Compose 验收](platform-acceptance.md)、内嵌偏好表单、三角色页面、权限、备份恢复和[现场预案](platform-defense.md)。未对外发布 |
 | B01 · P0 | B → C | 接口已合入 | [单位和职位接口](business.md)。按 employer_id 限定编辑和开闭，修改与旧向量失效原子提交，失败可重试 |
 | B02 · P0 | B → C/D | 接口已合入 | [收发箱及状态](business.md)。双向独立去重、原子处理、归属校验、关闭后历史、邀请统计见[业务集成测试](../server/internal/app/business_test.go) |
-| B03 · P0 | A → B → C/D | 接口随 PR #14 合入，个人表单随 PR #15 合入 | [本人 GET/PUT/DELETE、人才与收藏可见性](business.md#b03-求职偏好)及[跨账号测试](../server/internal/app/preference_test.go)。A 已复验两处接口，D 的 [PR #19](https://github.com/chiyan11/semantic-job-matc/pull/19) 已提交人才及收藏展示，合入后再联验撤销公开、切换账号 |
+| B03 · P0 | A → B → C/D | 已关闭（2026-12-29 最终验收通过） | [本人 GET/PUT/DELETE、人才与收藏可见性](business.md#b03-求职偏好)及[跨账号测试](../server/internal/app/preference_test.go)。C 已接个人偏好表单；D 已接人才页与收藏人才两处企业展示，并完成未设置/公开/城市空/私有/清除四态、管理员与停用不可见验收，见 [test-report.md](test-report.md) 第 10 节 |
 | B04 · P0 | B → A/D | 已由 D 独立复验 | [真实模型评测记录](embedding-evaluation.md)。含异词、同词、无关、空文本和已关闭对照；D 本机两轮复跑排名、指标与 B/A 一致，见文末「D 独立复核记录」 |
-| C01 · P0 | C | PR #15 已合入；本轮增强 PR #17 已提交、CI 通过，待评审 | 职位详情与单位页、企业职位管理、双向收发箱及操作权限已随 PR #10 合入；个人中心求职偏好表单已随 PR #15 合入。本轮新增：求职者展示“收到的招聘邀请”、企业展示“发出的招聘邀请”，保留原有申请和收藏统计；重复投递与并发处理返回 40900 后提示并刷新对应列表和个人统计，保留表单或服务端已确认终态，不自动重发；公共请求层保留状态码和业务码以准确识别冲突。提交 `20002e2`、补记 `c6bd9cf`，见 [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17)、[C 回归交接与证据](c-regression-handover.md)及下方 C 本地验证记录，最终页面验收和两处企业偏好展示仍交 D |
+| C01 · P0 | C | PR #15、#17 均已合入；最终页面验收已通过 | 职位详情与单位页、企业职位管理、双向收发箱及操作权限已随 PR #10 合入；个人中心求职偏好表单已随 PR #15 合入。PR #17 新增求职者“收到的招聘邀请”、企业“发出的招聘邀请”，保留原有统计；重复投递与并发处理 40900 后提示并刷新对应列表和个人统计，保留表单或终态、不自动重发（`20002e2`、`c6bd9cf`）。最终交付由 D 补齐两处企业偏好展示并完成 81 项真栈验收（[test-report.md](test-report.md) 第 10 节）。 |
 | C02 · P0 | C | 已随 PR #10 合入 | 推荐卡片可定位职位，可选用本人简历；hash-v1 明确显示占位联调警告，真实模型不显示该警告。发布与编辑按 indexed 状态提示索引结果，不承诺必然成功。见 `recommend/RecommendPage.test.tsx` 与 C 本地验证记录 |
 | D01 · P0 | D | 已合入 | PR #4 后台编辑及账号恢复、PR #7 人才邀请。浏览器已验证企业选择职位并成功发送邀请 |
-| D02 · P1 | D，A 验收 | 页面与独立库彩排完成，Docker 本机冷启动待补 | A 环境 Compose 冷启动通过；D 已完成内嵌前端重建、三角色页面走查与独立空库完整业务彩排并留存截图，本机 Docker 引擎仍待用户完成系统虚拟化启用后补做，见 [rehearsal-record.md](rehearsal-record.md) |
-| D03 · P1 | D，全员供稿 | 定稿文档与正式 PPT 已产出 | [实验报告](report.md)、[测试报告](test-report.md)、[设计图汇总](design-diagrams.md)、[证据索引](test-evidence.md)、[彩排记录](rehearsal-record.md)、[正式答辩 PPT](slides/答辩演示.pptx) |
+| D02 · P1 | D，A 验收 | 最终交付真栈验收完成；Docker 本机冷启动仍受阻 | A 环境 Compose 冷启动通过；D 于 2026-12-29 在独立空库 `jobmatc_d_accept4` 完成 26 步/81 项检查/26 张截图真栈验收（偏好四态、邀请冲突、三角色、内容 CRUD、推荐 hash、审计），0 失败，见 [test-report.md](test-report.md) 第 10 节。本机 Docker 客户端存在但 WSL2 未安装、daemon 管道缺失，冷启动仍待补做（O-1） |
+| D03 · P1 | D，全员供稿 | 定稿文档与正式 PPT 已按 2026-12-29 最终验收更新 | [实验报告](report.md)、[测试报告](test-report.md)、[设计图汇总](design-diagrams.md)、[证据索引](test-evidence.md)、[彩排记录](rehearsal-record.md)、[正式答辩 PPT](slides/答辩演示.pptx)；PPT 已更新偏好展示/409 刷新/最新测试数与三张验收截图；四位成员现场口头彩排仍待组织 |
 | C03 · P2 | C | 已随 PR #10 合入 | Vite 按路由拆包并拆分 React、数据层 vendor，主脚本由约 1.29 MB 降至 433.88 kB（gzip 141.55 kB），消除超过 500 kB 的构建提示；简历附件解析成功后立即回填并刷新资料与统计，明确提示已保存。见 `vite.config.ts`、`profile/ProfilePage.test.tsx` 与 C 本地验证记录 |
 
 ## 跨端交接与逻辑改进
@@ -96,7 +96,7 @@
 - 本轮补齐公共请求层 3 项、申请弹窗 3 项、统计 2 项与并发邀请箱 1 项测试。最终在 `web/` 复跑：`npm run lint` 通过；`npm run test` 为 **19 个测试文件、63 项测试全部通过**；`npm run build` 成功转换 1607 个模块，主脚本 434.23 kB（gzip 141.68 kB），无超过 500 kB 的提示。Vitest 仍有既存的 React Router future flags、他人页面 antd `destroyOnClose` 弃用和 Upload 循环引用提示，本轮未处理。
 - 在最新开发栈（便携 PostgreSQL 16.16/pgvector 0.8.7、迁移 00004、hash-v1 占位模式）用合成账号和真实 HTTP 完成 **13 步**无头浏览器回归：申请成功及重复申请 40900 后弹窗保留、不重发；企业发邀请后本人统计更新；切换到另一求职者不显示甲的数据；两个窗口先后处理同一邀请，第二个窗口的拒绝返回 40900 后重查并显示“已接受”、按钮消失且不自动重发。全部断言通过，未预期的 pageerror、console error 和 HTTP 错误为 0；仅记录到两次刻意触发的 409（POST 申请、PUT 邀请状态）及浏览器对应的两条网络级错误日志。回归脚本 finally 清理合成数据并复核 `remaining=0`。
 - 脱敏截图和逐项复现记录见 [C 回归交接](c-regression-handover.md)，个人答辩演示提纲见 [C 答辩演示提纲](c-demo-guide.md)。**仍待完成**：D 负责的人才列表与“收藏的人才”两处偏好展示尚未接入，其公开/撤销联验及最终页面验收不能记为本轮完成；本轮构建尚未内嵌，按报告交 A 以交付提交重新内嵌前端并编译后端，再请 D 从交付包验收。真实语义模型对照与 13 步回归无关，继续引用既有 B04 记录，不能用本轮 hash-v1 页面回归代替。
-- 本轮功能与首轮证据提交于 `20002e2`，补记提交 `c6bd9cf` 已推送并创建 [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17)（目标 `main`）。`CI` 对 `c6bd9cf` 的 `pull_request` 运行 [52431694421](https://github.com/chiyan11/semantic-job-matc/actions/runs/52431694421) 与 `push` 运行 [52431634270](https://github.com/chiyan11/semantic-job-matc/actions/runs/52431634270) 均完成，两次运行的 `frontend`、`backend`、`integration` 共 6 个任务全部 `success`；PR 可合并状态为 `clean`，尚未评审或合并。评审通过、合入与最终发布仍由组内流程确认；后续修正和评审反馈由 C 续记。
+- 本轮功能与首轮证据提交于 `20002e2`，补记提交 `c6bd9cf` 已推送并创建 [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17)（目标 `main`）。`CI` 对 `c6bd9cf` 的 `pull_request` 运行 [52431694421](https://github.com/chiyan11/semantic-job-matc/actions/runs/52431694421) 与 `push` 运行 [52431634270](https://github.com/chiyan11/semantic-job-matc/actions/runs/52431634270) 均完成，两次运行的 `frontend`、`backend`、`integration` 共 6 个任务全部 `success`；最终 PR 头 `b4db337` 的两套 CI 也全部通过。PR #17 已由维护者合入 `main`（合并提交 `a8e82a5`，2026-12-29），D 的偏好展示联验与最终页面验收、A 的重新内嵌发布仍需后续完成。
 
 ### D 合入后回归 · 2026-12-28（`main` `25b5148`）
 
@@ -111,7 +111,17 @@
   - **交付产物修复（E-3）**：`main` 上跟踪的内嵌前端 `server/internal/webui/dist` 仍是旧版单文件（1.29 MB，缺 PR #10 路由，导致 `/jobs/1` 空白）；按当前源码重建为 34 个分包资源（主脚本 433.88 kB）并重新编译 `server-d.exe`，页面恢复正常，改动随本分支提交。
   - **页面回归与彩排**：用 playwright-core 驱动本机 Edge 无头模式完成开发库只读走查 19 步（约 57 s）与独立空库 `jobmatc_rehearsal` 重建后的完整业务流程彩排 30 步（78 s、30 张截图），覆盖求职者投递/接受邀请、企业发邀请/接受申请、管理员编辑资料/停用恢复/长文资讯/招聘会/审计/刷新保持，console error 与失败响应均为 0；详见 [rehearsal-record.md](rehearsal-record.md)，截图在 `docs/screenshots/`。彩排为脚本化执行，队友现场口头讲解仍需答辩前另行组织。
   - **答辩材料定稿**：完成 [design-diagrams.md](design-diagrams.md)（7 类设计图与代码对照）、[test-evidence.md](test-evidence.md)（系统测试证据与缺陷 E-1~E-5）、更新 [report.md](report.md)，并制作正式答辩 PPT `docs/slides/答辩演示.pptx`。
-  - **仍未完成**：D02 本机 Docker Desktop 冷启动（系统需安装 KB5143579 并重启后启用 VirtualMachinePlatform；当前以 A 候选环境冷启动与 CI `integration` 为容器证据，O-1 保留）；B03 偏好接口未上线（O-7 保留）。
+  - **2026-12-28 时仍未完成（后续见下方 2026-12-29 最终验收记录）**：D02 本机 Docker Desktop 冷启动（系统需安装 KB5143579 并重启后启用 VirtualMachinePlatform；当前以 A 候选环境冷启动与 CI `integration` 为容器证据，O-1 保留）；B03 偏好接口未上线（O-7 当时保留，现已关闭）。
+
+### D 最终交付验收 · 2026-12-29（`main` `a8e82a5` + `feat/d-preference-display-invite-refresh`，已合并 PR #19 `08dd3b2`）
+
+- 拉取 `chiyan11/semantic-job-matc` 最新 `main`（`a8e82a5`，含 PR #15 偏好接口/表单与 PR #17 邀请统计/40900 刷新），新建分支 `feat/d-preference-display-invite-refresh` 完成交付清单剩余项。
+- 功能：新增 `TalentPreferenceDisplay.tsx`，仅启用状态的企业可见 `visibility==='employers'` 偏好（目标职位、期望城市空显示「不限」、可见范围「向认证企业公开」），其余角色/停用/私有/缺失不渲染且不请求；接入人才页与个人中心「收藏的人才」两处。`InviteModal` 识别 40900 冲突后失效 `['invitations']`/`['my-stats']`，保留弹窗与附言、不自动重发。
+- 自动化：前端 `npm run lint` 0、Vitest **19 文件 71 条全过**（`TalentsPage.test.tsx` 9 条、`ProfilePage.test.tsx` 7 条）、`npm run build` 通过；按最新源码重建 `server/internal/webui/dist` 并编译 `server/bin/server-d.exe`。后端 `go vet` 0、`go test -count=1 ./...` 8 包 `ok`、34 个顶层测试 PASS / 0 SKIP、59 条 PASS 记录、`golangci-lint` 0 issues。
+- 真栈验收：独立空库 `jobmatc_d_accept4`（11 组迁移至版本 4、seed 三账号）在 `127.0.0.1:18085`（hash-v1）运行 `docs/final-acceptance.js`，**26 步、81 项检查、0 失败、26 张截图**（`docs/screenshots/final-2026-12-29/`），未预期 console/page error 0、失败响应 0；覆盖偏好四态与两处展示、40900 冲突刷新与不重发、两家企业隔离、双向状态流转与统计、关闭职位历史、推荐排序/关键词/语义条数/关闭职位排除、管理员停用恢复令牌失效、内容 CRUD、审计动作。报告见 `docs/final-acceptance-report.json` 与 [test-report.md](test-report.md) 第 10 节，脚本化彩排记录见 [rehearsal-record.md](rehearsal-record.md) 末节。
+- 文档与 PPT：更新 `README.md`、`docs/report.md`、`docs/test-report.md`、`docs/test-evidence.md`、`docs/rehearsal-record.md`、`docs/team.md` 与 `docs/slides/答辩演示.pptx`（第 3/5/6/8/9/10/11/12 页文案、第 7/8/9 页替换 2026-12-29 验收截图）。
+- Docker：`docker version` 客户端 29.10.2 存在，但 `//./pipe/docker_engine` 不存在；`VirtualMachinePlatform` InstallState=1，但 `wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，O-1 仍受阻，未计为通过。
+- 未完成/待人工：四位成员现场口头彩排尚未组织，正式答辩前完成；O-7 已关闭，O-1 保留，O-5（城市筛选）按需补充。
 
 ## 平台周报 · 2026-12-29
 
@@ -145,6 +155,6 @@
 | 1 | 李响（A） | 指导书对应关系、组件与表关系、登录权限、后台变更和审计、启动与回滚 | 为什么使用单体与 pgvector，停用后如何防止旧会话恢复 |
 | 2 | 王浩然（B） | 发布职位、推荐请求与同模型过滤、异词对照和评测记录、双向意向 | 为什么 hash 无法证明语义效果，索引缺失怎么办 |
 | 3 | 宋昊阳（C） | 求职者维护资料、关键词和推荐查询、职位详情、意向处理与切换账号 | 如何避免跨账号读取旧数据，路由与服务端权限怎样配合 |
-| 4 | 毛兆乾（D） | 资讯、招聘会、兼职、后台编辑、三角色回归、部署与已知限制 | 哪些路径实际测过，哪些仍待验证，如何复现 |
+| 4 | 毛兆乾（D） | 资讯、招聘会、兼职、后台编辑、求职偏好展示、邀请冲突刷新、三角色回归、部署与已知限制 | 哪些路径实际测过，哪些仍待验证（O-1/O-5），如何复现 |
 
 建议第一次彩排对照基本要求逐条确认，第二次在独立目录重建演示环境。D 记录缺陷、截图与命令，B 准备真实模型实验材料，C 复核角色切换，A 汇总发布结论。演示前两天冻结非阻断改动。仅在真实验收和同学评审后标记最终通过。

@@ -4,13 +4,13 @@
 
 本项目是《软件设计与编程实践》课程项目，对应实验指导书“参考题目 3：基于智能推荐的在线求职招聘系统的设计与实现”与“人工智能功能 6：实时语义职位推荐（求职者侧）”。
 
-**2026-12-29 · 平台与业务更新**　单位公开详情、职位编辑和开闭、企业邀请、双向收发箱及状态处理已通过本地接口测试。人才页可发邀请。求职偏好依赖迁移 00004，默认私有，启用的企业仅可查看求职者主动公开的偏好。见[业务接口与示例](docs/business.md)、[真实模型对照实验](docs/embedding-evaluation.md)和[平台验收记录](docs/platform-acceptance.md)。
+**2026-12-29 · 平台与业务更新**　单位公开详情、职位编辑和开闭、企业邀请、双向收发箱及状态处理已通过本地接口测试。求职偏好依赖迁移 00004，默认私有，启用的企业仅可查看求职者主动公开的偏好；个人中心可维护/清除偏好，企业的人才页与「收藏的人才」两处展示公开偏好，重复邀请返回 40900 时刷新邀请记录与个人统计且不自动重发。见[业务接口与示例](docs/business.md)、[真实模型对照实验](docs/embedding-evaluation.md)和[平台验收记录](docs/platform-acceptance.md)。D 最终交付三角色验收（81 项检查、26 张截图）见 [docs/test-report.md](docs/test-report.md) 第 10 节。
 
 ## 0.4.0 候选版基线
 
 **一句话介绍**：这是一个浏览器直接使用的招聘网站，求职者可以维护简历、搜索职位并发送求职意向；企业可以发布职位、查看人才；管理员可以管理平台内容与用户。项目的核心亮点是“语义职位推荐”——不是只匹配关键词，而是理解“做过推荐系统”和“熟悉协同过滤、Embedding 召回”说的是同一类经历。
 
-**当前为本地联调候选版。** 后台资料编辑、账号恢复、内容编辑、职位维护、单位详情、双向收发箱和求职者偏好已接入页面。Windows 解压版与 Compose 实测结果见[平台验收记录](docs/platform-acceptance.md)。默认 `hash` 只能验证检索链路。第 6 项已用本机 Qwen 完成合成样本的异词对照实验。
+**当前为本地联调候选版。** 后台资料编辑、账号恢复、内容编辑、职位维护、单位与职位详情、双向收发箱及求职偏好展示均已接入页面。Windows 解压版与 Compose 验收见[平台验收记录](docs/platform-acceptance.md)。默认 `hash` 只能验证检索链路。第 6 项已用本机 Qwen 完成合成样本的异词对照实验。
 
 全组先读 [AGENTS.md](AGENTS.md) 与 [任务看板和答辩安排](docs/team.md)。后端交接见 [数据库、权限与接口示例](docs/platform.md)，运行 Windows 发布包见 [部署与验收](docs/release.md)。**旧库先按顺序迁移到 00004，跨越 00003 的旧会话需重新登录。**
 
@@ -124,7 +124,7 @@ semantic-job-matc/
     │       ├── profile/       #     个人中心
     │       ├── news/          #     就业指南
     │       ├── job-fairs/     #     招聘会与兼职
-    │       ├── talents/       #     人才查询
+    │       ├── talents/       #     人才查询、收藏与公开求职偏好展示（TalentPreferenceDisplay）
     │       └── admin/         #     后台管理
     ├── package.json           #   前端依赖与脚本
     ├── vite.config.ts         #   开发端口 5173 与接口代理配置
@@ -427,6 +427,7 @@ cd server && go build -o bin/server.exe ./cmd/server
 
 - 默认 Embedding 为离线占位，界面会显示「hash 占位联调」警告；真实模型 `Qwen3-Embedding-0.6B-q4-c25a394-256`（256 维、K=3）已完成 B 评测与 D 独立复验，语义 Recall@3/MRR@3 均为 1.00、关键词 0.25，仅限 7 条合成职位的小样本，不代表线上效果。
 - 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
-- D 在 `25b5148` 基线上完成的回归、真实模型复验与独立库彩排见[测试报告](docs/test-report.md)、[彩排记录](docs/rehearsal-record.md)和[测试证据](docs/test-evidence.md)。本轮 `a8e82a5` 基线的容器验证见[平台验收记录](docs/platform-acceptance.md)。D 本人机器的 Docker 冷启动仍待复核。
-- 职位管理、单位与职位详情、求职/邀请收发箱、推荐跳转已合入。招聘会页面以城市标签展示不同城市、按日期降序并标注已结束，暂未提供按城市筛选控件。PR #14、#15 已分别合入求职偏好接口和个人中心表单。人才及收藏接口已按权限返回偏好，企业侧两处页面仍待展示。最新分工见[看板](docs/team.md)。
-- 本轮前端 Vitest 通过 19 个测试文件、63 条用例，覆盖求职偏好、邀请统计和重复操作后的刷新。最终整站演示仍需按[彩排表](docs/platform-defense.md)在同一版本复核。
+- PR #4、#7、#8、#9、#10、#11、#12、#13、#14、#15、#16、#17 已合并至 `main` `a8e82a5`（含 C 的求职偏好接口/个人表单、邀请统计与 40900 冲突刷新，及 D 的旧轮回归与交付材料）。D 最终交付 PR #19 已在 `a8e82a5` 上补齐企业人才页与收藏人才的偏好展示、邀请 409 刷新，并完成内嵌产物重建、三角色真栈验收（81 项检查、26 张截图、0 失败）与文档/PPT 更新，已合并至 `main`（`08dd3b2`）；详见 [docs/test-report.md](docs/test-report.md) 第 10 节、[docs/rehearsal-record.md](docs/rehearsal-record.md)、[docs/test-evidence.md](docs/test-evidence.md)。D 本机 Docker 冷启动仍受阻：VirtualMachinePlatform 已启用但 WSL2 未安装、daemon 管道不存在；容器证据以 CI `integration` 与 A 的候选环境记录为准（O-1）。
+- 职位管理、单位与职位详情、双向收发箱、推荐跳转与求职偏好全链路已合入。招聘会页面以城市标签展示不同城市、按日期降序并标注已结束，暂未提供按城市筛选控件（O-5）。求职偏好提供 `GET/PUT/DELETE /api/auth/me/preference`，个人中心可保存/清除，企业人才页与收藏人才仅对启用的企业展示公开偏好（城市留空显示「不限」），私有、清除或管理员访问均不显示。
+- 前端共 19 个测试文件、71 条 Vitest 用例（较上一轮新增 25 条，其中 `TalentsPage.test.tsx` 9 条、`ProfilePage.test.tsx` 7 条），覆盖公共层与全部页面；后端常规构建 34 个顶层测试、8 个含测试包全部 `ok`、0 跳过。
+- [新版发布验收](docs/platform-acceptance.md)与[讲稿、现场彩排表](docs/platform-defense.md)按合入 PR #19、#20 后的主分支核验。
