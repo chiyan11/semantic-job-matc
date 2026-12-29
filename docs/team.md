@@ -111,7 +111,7 @@
   - **答辩材料定稿**：完成 [design-diagrams.md](design-diagrams.md)（7 类设计图与代码对照）、[test-evidence.md](test-evidence.md)（系统测试证据与缺陷 E-1~E-5）、更新 [report.md](report.md)，并制作正式答辩 PPT `docs/slides/答辩演示.pptx`。
   - **2026-12-28 时仍未完成（后续见下方 2026-12-29 最终验收记录）**：D02 本机 Docker Desktop 冷启动（系统需安装 KB5143579 并重启后启用 VirtualMachinePlatform；当前以 A 候选环境冷启动与 CI `integration` 为容器证据，O-1 保留）；B03 偏好接口未上线（O-7 当时保留，现已关闭）。
 
-### D 最终交付验收 · 2026-12-29（`main` `a8e82a5` + `feat/d-preference-display-invite-refresh`）
+### D 最终交付验收 · 2026-12-29（`main` `a8e82a5` + `feat/d-preference-display-invite-refresh`，已合并 PR #19 `08dd3b2`）
 
 - 拉取 `chiyan11/semantic-job-matc` 最新 `main`（`a8e82a5`，含 PR #15 偏好接口/表单与 PR #17 邀请统计/40900 刷新），新建分支 `feat/d-preference-display-invite-refresh` 完成交付清单剩余项。
 - 功能：新增 `TalentPreferenceDisplay.tsx`，仅启用状态的企业可见 `visibility==='employers'` 偏好（目标职位、期望城市空显示「不限」、可见范围「向认证企业公开」），其余角色/停用/私有/缺失不渲染且不请求；接入人才页与个人中心「收藏的人才」两处。`InviteModal` 识别 40900 冲突后失效 `['invitations']`/`['my-stats']`，保留弹窗与附言、不自动重发。

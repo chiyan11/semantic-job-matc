@@ -84,7 +84,7 @@ node rehearsal.js http://127.0.0.1:18081 D:\ruanjian\semantic-job-matc\docs\scre
 > 重跑需先按上文「环境重建步骤」重置 `jobmatc_rehearsal`（脚本假定空库，申请与邀请计数从 0 开始）。
 ## 最终交付验收 · 2026-12-29（独立空库 + 偏好展示/邀请冲突/三角色复测）
 
-- 环境：`main` `a8e82a5` + 分支 `feat/d-preference-display-invite-refresh`；便携 PostgreSQL 16.4 + pgvector 0.8.6（`127.0.0.1:55432`）；独立空库 `jobmatc_d_accept4` 从空库执行 11 组迁移至版本 4 并播种三演示账号；内嵌前端重建后的 `server/bin/server-d.exe` 运行于 `127.0.0.1:18085`，`hash-v1`。
+- 环境：`main` `a8e82a5` + 分支 `feat/d-preference-display-invite-refresh`（已通过 PR #19 合并至 `main` `08dd3b2`）；便携 PostgreSQL 16.4 + pgvector 0.8.6（`127.0.0.1:55432`）；独立空库 `jobmatc_d_accept4` 从空库执行 11 组迁移至版本 4 并播种三演示账号；内嵌前端重建后的 `server/bin/server-d.exe` 运行于 `127.0.0.1:18085`，`hash-v1`。
 - 执行：`node docs/final-acceptance.js`（工作副本 `D:\ruanjian\d-regression\ui\final-acceptance.js`），Playwright + 本机 Microsoft Edge 无头模式 1440×900；报告 `docs/final-acceptance-report.json`。
 - 时间：2026-12-29 14:15:11–14:16:37（本机 UTC+8，共 85.6 s；原始 UTC 06:15:11–06:16:37）。
 - 结果：**26 步、81 项检查、0 失败、26 张截图**；`consoleErrors=0`、`pageErrors=0`、`badResponses=0`；预期内 409 冲突网络日志 1 条单列于 `expectedConsoleErrors`。

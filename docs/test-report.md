@@ -2,7 +2,7 @@
 
 > 2026-12-29 最终交付验收（偏好展示、邀请冲突刷新、三角色 81 项检查与 26 张截图）见第 10 节。2026-12-28 平台补测见[候选版验收记录](platform-acceptance.md)。该记录补充 O-1 的 Compose 验证、O-2 的独立模型复核和 O-3 的部分浏览器路径。
 
-维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `a8e82a5`（含 PR #15、#17）+ 本分支 `feat/d-preference-display-invite-refresh`；第 2–6、9 节保留 2026-12-28 基线 `25b5148` 的实测记录，第 10 节为最终交付版本复测
+维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `a8e82a5`（含 PR #15、#17）+ 最终交付 PR #19（`feat/d-preference-display-invite-refresh`，已合并 `08dd3b2`）；第 2–6、9 节保留 2026-12-28 基线 `25b5148` 的实测记录，第 10 节为最终交付版本复测
 
 本报告只记录本机实际执行过的检查与结果；未执行的项在「未验证项与风险」中单独列出，不视为通过。后端检查、接口冒烟与合入后全量回归由 D 在 Windows 本机复跑；成员 B 的评测与接口测试见 [embedding-evaluation.md](embedding-evaluation.md) 与 [business.md](business.md)；成员 C 的前端与无头 Chrome 记录见 [team.md](team.md)；成员 A 的候选版验收见 [platform-acceptance.md](platform-acceptance.md)。
 
@@ -213,7 +213,7 @@ npm run build
 | #15（求职偏好个人表单，C） | `feat/c-job-seeker-preferences` | 已合并（`f71d07d`） |
 | #16（C 合入后记录，C） | `docs/c-post-preference-merge` | 已合并（`15796c3`） |
 | #17（邀请统计与 40900 冲突刷新，C） | `feat/c-profile-invite-stats-conflicts` | 已合并（`a8e82a5`）；最终交付分支基于 `a8e82a5` |
-| 最终交付分支（D，偏好展示 + 邀请冲突刷新 + 最终验收） | `feat/d-preference-display-invite-refresh` | 本报告第 10 节所在 PR，待评审；CI 通过后合并 |
+| 最终交付 PR（D，偏好展示 + 邀请冲突刷新 + 最终验收） | `feat/d-preference-display-invite-refresh` | **已合并（PR #19，合并提交 `08dd3b2`）**；backend、frontend、integration 三项 CI 均 success；本报告第 10 节 |
 
 > `integration` job 在 GitHub 托管 runner 上以 Docker 引擎执行了 `docker compose up --build --wait` 并校验健康接口与首页，属于容器冷启动的 CI 证据；A 另在候选环境完成独立项目空卷冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)）。D 本机仍没有 Docker 引擎（见 O-1）。
 
@@ -243,7 +243,7 @@ npm run build
 
 ### 10.1 环境与版本
 
-- 代码基线：`main` `a8e82a5`（含 PR #15 求职偏好接口/个人表单与 PR #17 邀请统计、40900 冲突刷新）+ 最终交付分支 `feat/d-preference-display-invite-refresh`。
+- 代码基线：`main` `a8e82a5`（含 PR #15 求职偏好接口/个人表单与 PR #17 邀请统计、40900 冲突刷新）+ 最终交付分支 `feat/d-preference-display-invite-refresh`（PR #19，合并提交 `08dd3b2`）。
 - 数据库：本机便携 PostgreSQL 16.4 + pgvector 0.8.6，`127.0.0.1:55432`；验收使用独立空库 `jobmatc_d_accept4`，按顺序执行 11 组迁移至 goose 版本 4 并播种三次演示账号（`seeker@demo.local`、`employer@demo.local`、`admin@demo.local`，密码 `demo1234`），验收过程新注册第二家企业 `emp2-accept@demo.local`。
 - 服务：当前源码重新构建内嵌前端 `server/internal/webui/dist` 后编译 `server/bin/server-d.exe`，监听 `127.0.0.1:18085`，`APP_ENV=development`、`EMBEDDING_PROVIDER=hash`、`EMBEDDING_MODEL=hash-v1`、`EMBEDDING_DIM=256`、`SEED_DEMO=true`。
 - 自动化脚本：Playwright（playwright-core + 本机 Microsoft Edge 无头模式，1440×900）执行 `docs/final-acceptance.js`，原始结果 `docs/final-acceptance-report.json`；执行记录见 [rehearsal-record.md](rehearsal-record.md) 末节。
