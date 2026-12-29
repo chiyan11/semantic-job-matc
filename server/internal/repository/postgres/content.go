@@ -241,23 +241,16 @@ func (s *Store) ListFavoriteJobs(ctx context.Context, userID int64) ([]model.Fav
 
 func (s *Store) ListFavoriteTalents(ctx context.Context, userID int64) ([]model.SeekerProfile, error) {
 	rows, err := s.db.Query(ctx, `
-		SELECT u.id, u.email, u.name, u.phone, u.bio, u.resume_text, u.created_at
+		SELECT u.id, u.email, u.name, u.phone, u.bio, u.resume_text, u.created_at,
+		       p.target_title, p.city, p.visibility
 		FROM favorites f JOIN users u ON u.id = f.target_id
+		LEFT JOIN employer_visible_preferences($1::bigint) p ON p.seeker_id = u.id
 		WHERE f.user_id = $1 AND f.target_type = 'talent' AND u.role = 'seeker' AND NOT u.disabled
 		ORDER BY f.created_at DESC`, userID)
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	defer rows.Close()
-	out := make([]model.SeekerProfile, 0)
-	for rows.Next() {
-		var p model.SeekerProfile
-		if err := rows.Scan(&p.ID, &p.Email, &p.Name, &p.Phone, &p.Bio, &p.ResumeText, &p.CreatedAt); err != nil {
-			return nil, mapErr(err)
-		}
-		out = append(out, p)
-	}
-	return out, mapErr(rows.Err())
+	return scanSeekers(rows)
 }
 
 // ---------- audit ----------

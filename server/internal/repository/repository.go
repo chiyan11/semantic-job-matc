@@ -36,7 +36,10 @@ type UserRepository interface {
 	UpdateManagedProfile(ctx context.Context, id int64, name, phone, bio string) (model.ManagedProfile, error)
 	SetUserDisabled(ctx context.Context, id int64, disabled bool) error
 	UpdateResume(ctx context.Context, id int64, text string) error
-	ListSeekers(ctx context.Context, q string) ([]model.SeekerProfile, error)
+	GetPreference(ctx context.Context, id int64) (model.SeekerPreference, error)
+	SavePreference(ctx context.Context, id int64, p model.SeekerPreference) error
+	DeletePreference(ctx context.Context, id int64) error
+	ListSeekers(ctx context.Context, viewerID int64, q string) ([]model.SeekerProfile, error)
 }
 
 type JobRepository interface {

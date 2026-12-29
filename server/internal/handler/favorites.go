@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"semantic-job-matc/server/internal/middleware"
+	"semantic-job-matc/server/internal/model"
 	"semantic-job-matc/server/internal/service"
 )
 
@@ -53,21 +54,27 @@ func allowFavorite(c *gin.Context, target string) bool {
 	return false
 }
 
+type talentList struct {
+	Items []model.SeekerProfile `json:"items"`
+	Total int                   `json:"total"`
+}
+
 // listTalents
 // @Summary      人才查询（企业/管理员）
+// @Description  仅启用企业可见求职者主动向企业公开的 preference，其余情况省略该字段。
 // @Tags         人才
 // @Produce      json
 // @Security     BearerAuth
 // @Param        q query string false "关键词"
-// @Success      200 {object} Envelope
+// @Success      200 {object} Envelope{data=talentList}
 // @Router       /api/talents [get]
 func (h *FavoriteHandler) listTalents(c *gin.Context) {
-	items, err := h.svc.ListTalents(c.Request.Context(), strings.TrimSpace(c.Query("q")))
+	items, err := h.svc.ListTalents(c.Request.Context(), middleware.UserID(c), strings.TrimSpace(c.Query("q")))
 	if err != nil {
 		mapError(c, err, 50080, "查询人才失败")
 		return
 	}
-	OK(c, gin.H{"items": items, "total": len(items)})
+	OK(c, talentList{Items: items, Total: len(items)})
 }
 
 // addFavorite
@@ -122,6 +129,7 @@ func (h *FavoriteHandler) removeFavorite(c *gin.Context) {
 }
 
 // listFavorites
+// @Description  type=talent 时返回与人才查询相同的列表结构及偏好可见范围。
 // @Summary      我的收藏列表
 // @Tags         收藏
 // @Produce      json
@@ -141,7 +149,7 @@ func (h *FavoriteHandler) listFavorites(c *gin.Context) {
 			mapError(c, err, 50083, "查询收藏人才失败")
 			return
 		}
-		OK(c, gin.H{"items": items, "total": len(items)})
+		OK(c, talentList{Items: items, Total: len(items)})
 		return
 	}
 	items, err := h.svc.ListFavoriteJobs(c.Request.Context(), uid)

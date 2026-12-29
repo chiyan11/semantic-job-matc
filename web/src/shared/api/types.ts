@@ -85,7 +85,14 @@ export interface PartTimeJob {
   createdAt: string
 }
 
+export interface SeekerPreference {
+  targetTitle: string
+  city: string
+  visibility: 'private' | 'employers'
+}
+
 export interface SeekerProfile {
+  preference?: SeekerPreference
   id: number
   email: string
   name: string

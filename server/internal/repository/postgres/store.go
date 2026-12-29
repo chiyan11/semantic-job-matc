@@ -211,23 +211,56 @@ func (s *Store) UpdateResume(ctx context.Context, id int64, text string) error {
 	return nil
 }
 
-func (s *Store) ListSeekers(ctx context.Context, q string) ([]model.SeekerProfile, error) {
+func (s *Store) GetPreference(ctx context.Context, id int64) (model.SeekerPreference, error) {
+	var p model.SeekerPreference
+	err := s.db.QueryRow(ctx, `
+		SELECT target_title, city, visibility FROM seeker_preferences WHERE seeker_id = $1`, id).
+		Scan(&p.TargetTitle, &p.City, &p.Visibility)
+	return p, mapErr(err)
+}
+
+func (s *Store) SavePreference(ctx context.Context, id int64, p model.SeekerPreference) error {
+	_, err := s.db.Exec(ctx, `
+		INSERT INTO seeker_preferences (seeker_id, target_title, city, visibility)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (seeker_id) DO UPDATE SET
+			target_title = EXCLUDED.target_title, city = EXCLUDED.city, visibility = EXCLUDED.visibility`,
+		id, p.TargetTitle, p.City, p.Visibility)
+	return mapErr(err)
+}
+
+func (s *Store) DeletePreference(ctx context.Context, id int64) error {
+	_, err := s.db.Exec(ctx, "DELETE FROM seeker_preferences WHERE seeker_id = $1", id)
+	return mapErr(err)
+}
+
+func (s *Store) ListSeekers(ctx context.Context, viewerID int64, q string) ([]model.SeekerProfile, error) {
 	rows, err := s.db.Query(ctx, `
-		SELECT id, email, name, phone, bio, resume_text, created_at
-		FROM users
-		WHERE role = 'seeker' AND disabled = false
-		  AND ($1 = '' OR name ILIKE '%' || $1 || '%' OR bio ILIKE '%' || $1 || '%' OR resume_text ILIKE '%' || $1 || '%')
-		ORDER BY id DESC
-		LIMIT 100`, q)
+		SELECT u.id, u.email, u.name, u.phone, u.bio, u.resume_text, u.created_at,
+		       p.target_title, p.city, p.visibility
+		FROM users u LEFT JOIN employer_visible_preferences($1::bigint) p ON p.seeker_id = u.id
+		WHERE u.role = 'seeker' AND NOT u.disabled
+		  AND ($2 = '' OR u.name ILIKE '%' || $2 || '%' OR u.bio ILIKE '%' || $2 || '%' OR u.resume_text ILIKE '%' || $2 || '%')
+		ORDER BY u.id DESC
+		LIMIT 100`, viewerID, q)
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	return scanSeekers(rows)
+}
+
+func scanSeekers(rows pgx.Rows) ([]model.SeekerProfile, error) {
 	defer rows.Close()
 	out := make([]model.SeekerProfile, 0)
 	for rows.Next() {
 		var p model.SeekerProfile
-		if err := rows.Scan(&p.ID, &p.Email, &p.Name, &p.Phone, &p.Bio, &p.ResumeText, &p.CreatedAt); err != nil {
+		var title, city, visibility *string
+		if err := rows.Scan(&p.ID, &p.Email, &p.Name, &p.Phone, &p.Bio, &p.ResumeText, &p.CreatedAt,
+			&title, &city, &visibility); err != nil {
 			return nil, mapErr(err)
+		}
+		if title != nil {
+			p.Preference = &model.SeekerPreference{TargetTitle: *title, City: *city, Visibility: *visibility}
 		}
 		out = append(out, p)
 	}

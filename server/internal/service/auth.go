@@ -97,6 +97,33 @@ func (s *AuthService) UpdateProfile(ctx context.Context, id int64, name, phone, 
 	return s.GetProfile(ctx, id)
 }
 
+func (s *AuthService) GetPreference(ctx context.Context, id int64) (*model.SeekerPreference, error) {
+	p, err := s.users.GetPreference(ctx, id)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, nil
+	}
+	return &p, mapRepoErr(err)
+}
+
+func (s *AuthService) SavePreference(ctx context.Context, id int64, p model.SeekerPreference) (model.SeekerPreference, error) {
+	p.TargetTitle = strings.TrimSpace(p.TargetTitle)
+	p.City = strings.TrimSpace(p.City)
+	if n := utf8.RuneCountInString(p.TargetTitle); n < 2 || n > 100 || strings.ContainsRune(p.TargetTitle, 0) {
+		return p, NewValidationError("目标职位须为 2–100 个字符，不能包含空字符")
+	}
+	if utf8.RuneCountInString(p.City) > 50 || strings.ContainsRune(p.City, 0) {
+		return p, NewValidationError("期望城市最多 50 个字符，不能包含空字符")
+	}
+	if p.Visibility != "private" && p.Visibility != "employers" {
+		return p, NewValidationError("可见范围仅支持 private 或 employers")
+	}
+	return p, mapRepoErr(s.users.SavePreference(ctx, id, p))
+}
+
+func (s *AuthService) DeletePreference(ctx context.Context, id int64) error {
+	return mapRepoErr(s.users.DeletePreference(ctx, id))
+}
+
 // ResumeUploadResult is returned after a resume attachment is parsed and saved.
 type ResumeUploadResult struct {
 	Filename   string `json:"filename"`

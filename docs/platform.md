@@ -119,7 +119,7 @@ erDiagram
 
 迁移 00001 建核心表与向量扩展，00002 补资料和内容，00003 增令牌版本、职位状态、有效职位视图、邀请表及索引。升级前核查 `job_intents.status` 只含 pending、accepted、rejected、withdrawn。已有其他值时需对照语义处理再迁移。回滚到 00002 无法表达已关闭的职位与企业邀请，存在这些记录时脚本会中止。旧版缺少令牌版本管理，降级或恢复备份后轮换 JWT 密钥并重新登录。
 
-00004 不从已有简历推断偏好。触发器仅允许把偏好写给启用的求职者，禁止转移归属。企业查询通过 `employer_visible_preferences(bigint)` 传入服务端已认证的访问者 ID。仅当双方均启用、访问者为企业、所有者为求职者且主动选择 employers 时，返回求职者 ID、岗位、城市和可见性。任一方停用或撤销公开后，新查询立即隐藏偏好。恢复账号后沿用原选择。此函数不提供行级安全，API 仍须校验访问者与资源归属。当前只交付数据库契约，尚无偏好 HTTP 路由。
+00004 不从已有简历推断偏好。触发器仅允许把偏好写给启用的求职者，禁止转移归属。企业查询通过 `employer_visible_preferences(bigint)` 传入服务端已认证的访问者 ID。仅当双方均启用、访问者为企业、所有者为求职者且主动选择 employers 时，返回求职者 ID、岗位、城市和可见性。任一方停用或撤销公开后，新查询立即隐藏偏好。恢复账号后沿用原选择。此函数不提供行级安全，API 仍须校验访问者与资源归属。本人接口和人才查询示例见 [B03 求职偏好](business.md#b03-求职偏好)。
 
 启动检查要求偏好表和企业查询函数存在。回滚 00004 在同一事务内锁表并检查记录数，表非空时拒绝回滚。先保留数据库版本并核对备份，禁止为降级清空偏好。
 
@@ -134,6 +134,7 @@ erDiagram
 | POST /api/auth/register、login | 公开 | 可用 | 可用 | 登录可用，禁止注册管理员 |
 | GET /healthz、GET /api/jobs、jobs/{id}、news、news/{id}、job-fairs、part-time-jobs | 公开 | 可读 | 可读 | 可读 |
 | GET、PUT /api/auth/me 和 GET /api/stats/me | 禁止 | 本人 | 本单位 | 本人 |
+| GET、PUT、DELETE /api/auth/me/preference | 禁止 | 仅本人 | 禁止 | 禁止 |
 | POST /api/auth/resume/upload、/api/recommend | 禁止 | 允许 | 禁止 | 禁止 |
 | POST /api/jobs | 禁止 | 禁止 | 本单位 | 以本人名义 |
 | GET /api/employers/{id} | 公开 | 可读 | 可读 | 可读 |

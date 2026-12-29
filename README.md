@@ -4,7 +4,7 @@
 
 本项目是《软件设计与编程实践》课程项目，对应实验指导书“参考题目 3：基于智能推荐的在线求职招聘系统的设计与实现”与“人工智能功能 6：实时语义职位推荐（求职者侧）”。
 
-**2026-12-28 · 平台与业务更新**　单位公开详情、职位编辑和开闭、企业邀请、双向收发箱及状态处理已通过本地接口测试。人才页可发邀请。独立求职偏好新增 00004 迁移，默认私有，接口和页面待接入。见[业务接口与示例](docs/business.md)、[真实模型对照实验](docs/embedding-evaluation.md)和[平台验收记录](docs/platform-acceptance.md)。
+**2026-12-29 · 平台与业务更新**　单位公开详情、职位编辑和开闭、企业邀请、双向收发箱及状态处理已通过本地接口测试。人才页可发邀请。求职偏好依赖迁移 00004，默认私有，启用的企业仅可查看求职者主动公开的偏好。见[业务接口与示例](docs/business.md)、[真实模型对照实验](docs/embedding-evaluation.md)和[平台验收记录](docs/platform-acceptance.md)。
 
 ## 0.4.0 候选版基线
 
@@ -428,5 +428,5 @@ cd server && go build -o bin/server.exe ./cmd/server
 - 默认 Embedding 为离线占位，界面会显示「hash 占位联调」警告；真实模型 `Qwen3-Embedding-0.6B-q4-c25a394-256`（256 维、K=3）已完成 B 评测与 D 独立复验，语义 Recall@3/MRR@3 均为 1.00、关键词 0.25，仅限 7 条合成职位的小样本，不代表线上效果。
 - 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
 - PR #4、#7、#8、#9、#10 已合并（基线 `main` `25b5148`）；本分支 `docs/d-post-merge-regression` 补充了合入后回归、真实模型独立复验、内嵌前端旧产物修复、三角色页面走查与独立库彩排（见 [docs/test-report.md](docs/test-report.md)、[docs/rehearsal-record.md](docs/rehearsal-record.md)、[docs/test-evidence.md](docs/test-evidence.md)）。D（本机）Docker Desktop 冷启动因 Windows 虚拟化功能未启用仍待补做，容器证据以 CI `integration` 与 A 的候选环境记录为准。
-- 职位管理、单位与职位详情、求职/邀请收发箱、推荐跳转已合入；招聘会页面以城市标签展示不同城市、按日期降序并标注已结束，暂未提供按城市筛选控件；求职偏好（B03）已有迁移 00004 与隐私约束，HTTP 接口尚未上线，页面未接入。
+- 职位管理、单位与职位详情、求职/邀请收发箱、推荐跳转已合入。招聘会页面以城市标签展示不同城市、按日期降序并标注已结束，暂未提供按城市筛选控件。求职偏好（B03）已提供 `GET/PUT/DELETE /api/auth/me/preference`、人才及收藏可见性控制与 TypeScript 封装，页面待接入。
 - 前端共 16 个测试文件、46 条 Vitest 用例，覆盖公共层与全部页面（含 D 负责的就业指南、招聘会与兼职、后台管理、人才查询与邀请 11 条）。
