@@ -7,6 +7,23 @@ export interface ApiEnvelope<T> {
   data: T
 }
 
+export class ApiError extends Error {
+  readonly status?: number
+  readonly code?: number
+
+  constructor(message: string, status?: number, code?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+/** 后端对重复投递或已被并发处理的意向统一返回业务码 40900。 */
+export function isConflictError(error: unknown): error is Error & { code: number } {
+  return error instanceof Error && (error as { code?: unknown }).code === 40900
+}
+
 const TOKEN_KEY = 'sjm_token'
 const USER_KEY = 'sjm_user'
 export const sessionExpired = 'sjm:session-expired'
@@ -58,7 +75,9 @@ http.interceptors.response.use(
       window.dispatchEvent(new Event(sessionExpired))
     }
     const msg = error?.response?.data?.message || error.message || '请求失败'
-    return Promise.reject(new Error(msg))
+    const status = typeof error?.response?.status === 'number' ? error.response.status : undefined
+    const businessCode = typeof code === 'number' ? code : undefined
+    return Promise.reject(new ApiError(msg, status, businessCode))
   },
 )
 

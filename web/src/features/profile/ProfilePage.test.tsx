@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { ConfigProvider } from 'antd'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { ConfigProvider, message } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,6 +85,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  message.destroy()
   cleanup()
   vi.clearAllMocks()
 })
@@ -134,6 +135,82 @@ describe('求职偏好入口角色边界', () => {
 
     expect(await screen.findByDisplayValue(oldProfile.name)).toBeInTheDocument()
     expect(screen.queryByText('求职偏好')).not.toBeInTheDocument()
+    expect(profileApi.fetchPreference).not.toHaveBeenCalled()
+  })
+})
+
+async function expectStatistic(title: string, value: string) {
+  await waitFor(() => {
+    const titleNode = screen.getByText(title)
+    const statistic = titleNode.closest('.ant-statistic')
+    expect(statistic).not.toBeNull()
+    expect(within(statistic as HTMLElement).getByText(value)).toBeInTheDocument()
+  })
+}
+
+describe('按当前身份展示统计', () => {
+  it('求职者看到收到的招聘邀请，同时保留申请、简历和其他统计', async () => {
+    statsApi.fetchMyStats.mockReset().mockResolvedValue({
+      intentsSent: 2,
+      favorites: 4,
+      jobsPublished: 9,
+      intentsReceived: 8,
+      invitationsSent: 7,
+      invitationsReceived: 3,
+      resumeChars: 38,
+    })
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter>
+            <ProfilePage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ConfigProvider>,
+    )
+
+    expect(await screen.findByText('收到的招聘邀请')).toBeInTheDocument()
+    await expectStatistic('收到的招聘邀请', '3')
+    await expectStatistic('已发送求职意向', '2')
+    await expectStatistic('简历文本字数', '38')
+    await expectStatistic('我的收藏', '4')
+    expect(screen.queryByText('发出的招聘邀请')).toBeNull()
+    expect(screen.queryByText('已发布职位')).toBeNull()
+    expect(screen.queryByText('收到求职意向')).toBeNull()
+  })
+
+  it('企业看到发出的招聘邀请，不显示求职者的收到统计或简历统计', async () => {
+    auth.user = { ...auth.user!, id: 1, name: '星云科技', email: 'employer@demo.local', role: 'employer' }
+    profileApi.fetchProfile.mockReset().mockResolvedValue({ ...oldProfile, ...auth.user })
+    statsApi.fetchMyStats.mockReset().mockResolvedValue({
+      intentsSent: 9,
+      favorites: 6,
+      jobsPublished: 2,
+      intentsReceived: 4,
+      invitationsSent: 5,
+      invitationsReceived: 8,
+      resumeChars: 77,
+    })
+
+    render(
+      <ConfigProvider locale={zhCN}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter>
+            <ProfilePage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ConfigProvider>,
+    )
+
+    expect(await screen.findByText('发出的招聘邀请')).toBeInTheDocument()
+    await expectStatistic('已发布职位', '2')
+    await expectStatistic('收到求职意向', '4')
+    await expectStatistic('发出的招聘邀请', '5')
+    await expectStatistic('我的收藏', '6')
+    expect(screen.queryByText('收到的招聘邀请')).toBeNull()
+    expect(screen.queryByText('已发送求职意向')).toBeNull()
+    expect(screen.queryByText('简历文本字数')).toBeNull()
     expect(profileApi.fetchPreference).not.toHaveBeenCalled()
   })
 })
