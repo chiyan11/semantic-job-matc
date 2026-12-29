@@ -67,7 +67,7 @@ $env:EMBEDDING_DIM = '256'
 
 ## Compose 与恢复
 
-在仓库根目录用 .env 设置独立的 POSTGRES_PASSWORD 和 JWT_SECRET，按场景选择 SEED_DEMO。先用 `docker compose config --quiet` 检查，Docker 引擎可访问时执行 `docker compose up --build --wait`。容器使用 db 服务地址和 PGPASSWORD，启动时先执行迁移，默认仅向宿主机回环地址映射 5432、18080。若本机数据库已占用 5432，可在独立终端设置 `$env:POSTGRES_HOST_PORT='15432'`，容器内部仍连 db:5432。停止用 `docker compose down`，保留数据卷。
+在仓库根目录用 .env 设置独立的 POSTGRES_PASSWORD 和 JWT_SECRET，按场景选择 SEED_DEMO。先用 `docker compose config --quiet` 检查，Docker 引擎可访问时执行 `docker compose up --build --wait`。容器使用 db 服务地址和 PGPASSWORD，启动时先执行迁移，默认仅向宿主机回环地址映射 5432、18080。若本机数据库已占用 5432，可在独立终端设置 `$env:POSTGRES_HOST_PORT='15432'`，容器内部仍连 db:5432。停止用 `docker compose down`，保留数据卷。本机 2026-12-29 已在 WSL 3.0.5 + Docker Desktop 4.103.0 下用独立项目 `jobmatc-d-coldstart` 空卷实测通过（db/app 双 healthy，三角色接口回归 63 项 0 失败），见[测试报告](test-report.md)第 10.5 节。
 
 发布失败先停应用、留存脱敏日志，核对版本和备份。在独立恢复库验证原版本后切回。00004 遇到任何求职偏好会阻止回滚，00003 遇到邀请或关闭职位也会中止。禁止删除业务记录强行降级。演示前备份与恢复演练由 A/D 现场确认，禁止把含个人数据的备份装入发布包。
 
@@ -82,4 +82,4 @@ $env:EMBEDDING_DIM = '256'
 | 两类资讯、招聘会、兼职逐一新增、修改、查询、删除 | 查询反映变更，重复删除返回 404。对照后台页面和 Swagger 验证 |
 | 管理员重建向量，求职者再查询 | 成功数等于总数，关闭职位与停用发布者无结果。使用真实模型另做异词对照评测 |
 
-本包用于本机联调。当前交付版本已包含求职偏好接口、个人表单与人才页/收藏人才两处企业展示，以及收发箱、职位管理与推荐跳转到职位详情；最终交付验证见 [test-report.md](test-report.md) 第 10 节（独立空库 26 步 81 项检查、26 张截图）。真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)，本机 Docker 冷启动仍因 WSL2 未安装而受阻（见 O-1）。
+本包用于本机联调。当前交付版本已包含求职偏好接口、个人表单与人才页/收藏人才两处企业展示，以及收发箱、职位管理与推荐跳转到职位详情；最终交付验证见 [test-report.md](test-report.md) 第 10 节（独立空库 26 步 81 项检查、26 张截图；本机 Docker 空卷冷启动 63 项接口回归 0 失败，O-1 已关闭）。真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)。
