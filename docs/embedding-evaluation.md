@@ -34,7 +34,7 @@
 
 ## 复现
 
-1. 使用项目要求的 Go、goose-db、PostgreSQL 16 和 pgvector。只向独立的 jobmatc_test 应用 00001–00003，终端中显式设置 TEST_DATABASE_URL 指向该库。普通测试不依赖模型文件。
+1. 使用项目要求的 Go、goose-db、PostgreSQL 16 和 pgvector。向独立的 jobmatc_test 应用 00001–00004，终端中显式设置 TEST_DATABASE_URL 指向该库。普通测试不依赖模型文件。
 2. 在仓库外的同一目录保存 [tokenizer.json](https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/c25a394dd583836952667c12f008335071b3f43d/tokenizer.json) 和 [model_q4.onnx](https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX/resolve/c25a394dd583836952667c12f008335071b3f43d/onnx/model_q4.onnx)。在独立的 Python 3.11 环境中准备上文三个指定版本的依赖。将 QWEN_DIR 设为该文件夹路径。从仓库根目录用 PowerShell 启动[本机适配器](../server/eval/qwen.py)。
 
    ```powershell
@@ -48,6 +48,23 @@
    ```
 
 4. 测试显式使用 openai_compatible、`http://127.0.0.1:18563/v1`、上述模型标识和 256 维，未改应用默认配置。适配器仅供本机合成短文本评测，每次处理一条、最多 512 token，超限拒绝。完成后 Ctrl+C 关闭。应用联调需另外设置 EMBEDDING_PROVIDER、EMBEDDING_API_BASE、EMBEDDING_MODEL、EMBEDDING_DIM 并重建索引。不得把占位结果当作本评测结果。
+
+## B 本机演示验证（2026-12-29）
+
+以 `002d39e` 为基线，在 B03 任务分支复跑 B04-v1。5 次非空查询均成功，平均 28.34 ms，排名与精确检索一致。四条有正例的查询上，语义 Recall@3 和 MRR@3 均为 1.00，关键词均为 0.25。下面的应用演示使用另一份合成数据，职位编号与 B04-v1 分开记录。
+
+1. 使用已迁移至 00004 的独立演示库，加载 [6 个种子职位](../server/internal/app/seed.go)。沿用上文校验过的本地适配器。在启动后端的进程中设置 `EMBEDDING_PROVIDER=openai_compatible`、`EMBEDDING_API_BASE=http://127.0.0.1:18563/v1`、`EMBEDDING_MODEL=Qwen3-Embedding-0.6B-q4-c25a394-256`、`EMBEDDING_DIM=256`。仓库默认联调配置保持不变。
+2. 由企业在北京以“示例单位”发布两个职位。7 号“个性化算法工程师”描述为“熟悉协同过滤、Embedding 召回，优化用户兴趣排序”。8 号“已关闭算法岗”描述为“做过推荐系统，负责协同过滤与排序”，发布后关闭。复用已准备的演示库时无需重复发布。
+3. `GET /healthz` 返回数据库可用、上述模型名和 256 维。管理员调用 `POST /api/admin/reindex`，8/8 成功，耗时 1507.36 ms。数据库按模型版本及 `vector_dims(embedding)` 分组仅有一组，共 8 行。重建包含关闭职位，召回只取开放且发布者启用的职位。
+4. 用“做过推荐系统”对比整句关键词与求职者推荐。关键词查询 limit=3，0 条，9.72 ms。推荐 topK=3，返回下表，29.78 ms。耗时从本机 HTTP 客户端发起请求计到解析响应，仅为单次观察。再以 topK=10 复查，仅返回 1–7 号，关闭的 8 号未出现。
+
+| 排名 | 职位 | 余弦相似度 |
+| --- | --- | --- |
+| 1 | 7 个性化算法工程师 | 0.63372 |
+| 2 | 1 推荐算法工程师 | 0.62663 |
+| 3 | 6 全栈开发工程师 | 0.38999 |
+
+无头 Edge 验证了内嵌页面。手输上述短句后点击首项到达 `/jobs/7`，选择“使用我的简历”填入种子简历后点击首项到达 `/jobs/1`。两次均显示真实模型、3 条带分数的结果，未出现占位提示。超时、错误维度、版本隔离和重试由本地故障测试覆盖。此记录只涉及隔离环境，团队演示机仍需核实配置并按实际数据重建。
 
 ## D 独立复核记录（毛兆乾，2026-12-28）
 

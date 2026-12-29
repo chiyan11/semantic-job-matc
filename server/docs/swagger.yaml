@@ -291,6 +291,15 @@ definitions:
       status:
         type: string
     type: object
+  handler.talentList:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.SeekerProfile'
+        type: array
+      total:
+        type: integer
+    type: object
   handler.updateProfileRequest:
     properties:
       bio:
@@ -525,6 +534,43 @@ definitions:
       score:
         type: number
       title:
+        type: string
+    type: object
+  model.SeekerPreference:
+    properties:
+      city:
+        maxLength: 50
+        type: string
+      targetTitle:
+        maxLength: 100
+        minLength: 2
+        type: string
+      visibility:
+        default: private
+        enum:
+        - private
+        - employers
+        type: string
+    required:
+    - targetTitle
+    type: object
+  model.SeekerProfile:
+    properties:
+      bio:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+      preference:
+        $ref: '#/definitions/model.SeekerPreference'
+      resumeText:
         type: string
     type: object
   model.Stats:
@@ -966,6 +1012,101 @@ paths:
       summary: 更新个人 / 企业资料
       tags:
       - 认证
+  /api/auth/me/preference:
+    delete:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  properties:
+                    deleted:
+                      type: boolean
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 清除本人求职偏好（仅求职者）
+      tags:
+      - 认证
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 未设置时 data 为 null
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.SeekerPreference'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 读取本人求职偏好（仅求职者）
+      tags:
+      - 认证
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 省略 city 表示不限，省略 visibility 恢复私有
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.SeekerPreference'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.SeekerPreference'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.Envelope'
+      security:
+      - BearerAuth: []
+      summary: 全量保存本人求职偏好（仅求职者）
+      tags:
+      - 认证
   /api/auth/register:
     post:
       consumes:
@@ -1090,6 +1231,7 @@ paths:
       - 职位
   /api/favorites:
     get:
+      description: type=talent 时返回与人才查询相同的列表结构及偏好可见范围。
       parameters:
       - description: job / talent
         in: query
@@ -2104,6 +2246,7 @@ paths:
       - 统计
   /api/talents:
     get:
+      description: 仅启用企业可见求职者主动向企业公开的 preference，其余情况省略该字段。
       parameters:
       - description: 关键词
         in: query
@@ -2115,7 +2258,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.Envelope'
+            allOf:
+            - $ref: '#/definitions/handler.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/handler.talentList'
+              type: object
       security:
       - BearerAuth: []
       summary: 人才查询（企业/管理员）

@@ -49,21 +49,32 @@
 | 409 | 40900 | 重复发送或已处理，刷新对应收发箱 |
 | 502 | 50220 | 检查模型服务、维度和版本。若服务返回 model，非空值须与 EMBEDDING_MODEL 一致。关键词查询仍可用 |
 
-联调使用 [jobs/api.ts](../web/src/features/jobs/api.ts) 和 [intents/api.ts](../web/src/features/intents/api.ts)。C 按 indexed 提示是否需要重试，D 从企业本人的 open 职位中选择邀请岗位。状态变更后刷新对应列表及个人统计。
+联调使用 [jobs/api.ts](../web/src/features/jobs/api.ts) 和 [intents/api.ts](../web/src/features/intents/api.ts)。D 从企业本人的 open 职位中选择邀请岗位。C/D 处理以下两种情况。
 
-## B03 求职偏好数据契约与待接入接口
+- 保存成功且 `indexed=false` 时提示“职位已保存，暂未生成推荐索引”。开放且发布者启用的职位仍可按关键词搜索。重试时编辑原职位并完整保存，避免重新发布产生重复职位。
+- 重复申请、邀请或并发处理返回 40900 时，刷新对应收发箱和个人统计，按服务器返回的最终状态展示。保留已生效的结果，避免自动重复发送。
 
-平台侧已核对字段、公开范围与回滚条件，新增 [00004](../server/migrations/00004_seeker_preferences.sql)。每名求职者至多一份偏好，和投递、邀请、简历分开。下列 HTTP 路由仍由 B 实现，前端暂勿调用。B01、B02 的响应不变。
+## B03 求职偏好
+
+先应用 [00004](../server/migrations/00004_seeker_preferences.sql)。每名启用的求职者仅可读写本人的一份偏好，与投递、邀请、简历分开。已有账号无初始偏好。统一路径为 `/api/auth/me/preference`，以下示例包含完整响应信封。
 
 | 求职者偏好表 seeker_preferences | JSON | 约束 |
 | --- | --- | --- |
 | seeker_id | 不接受客户端传入 | BIGINT 主键，引用 users.id，写入取认证身份，仅 seeker |
 | target_title | targetTitle | TEXT 非空，去空格后 2–100 字 |
-| city | city | TEXT 非空，最多 50 字，空串表示不限 |
+| city | city | TEXT NOT NULL，最多 50 字，空串表示不限 |
 | visibility | visibility | TEXT 非空，默认 private，仅 private 或 employers |
 
-- GET /api/auth/me/preference 返回 200 和本人偏好，未设置时 data 为 null。PUT 同路径全量保存，例如 `{"targetTitle":"后端开发","city":"杭州","visibility":"private"}`，200 返回保存后的三字段。DELETE 同路径清除，200 返回 `{"deleted":true}`。无效字段 400，未登录 401，非求职者或停用 403。
+| 请求 | HTTP | 响应示例 |
+| --- | --- | --- |
+| GET 未设置或已清除 | 200 | `{"code":0,"message":"ok","data":null}` |
+| PUT `{"targetTitle":" 后端开发 ","city":"杭州","visibility":"employers"}`，随后 GET 相同 | 200 | `{"code":0,"message":"ok","data":{"targetTitle":"后端开发","city":"杭州","visibility":"employers"}}` |
+| PUT `{"targetTitle":"后端开发"}` 全量替换 | 200 | `{"code":0,"message":"ok","data":{"targetTitle":"后端开发","city":"","visibility":"private"}}` |
+| DELETE，可重复清除 | 200 | `{"code":0,"message":"ok","data":{"deleted":true}}` |
+| PUT `{"targetTitle":"后端开发","visibility":"public"}` | 400 | `{"code":40001,"message":"可见范围仅支持 private 或 employers"}` |
+
+- 求职者 ID 来自认证信息。PUT 只接受表中三个 JSON 字段，拒绝附带用户 ID、未知字段或显式 null（40000）。岗位和城市先去除首尾空白，再按字符数校验。字段值越界返回 40001。未登录返回 401，非求职者或停用账号返回 403，业务码见上表。
 - 仅显式选 employers 后，已认证启用企业通过人才列表及人才收藏读取启用求职者的 preference 子对象。其他情况省略该字段。禁止将简历、电话、邮箱投影为偏好，禁止匿名查询。撤销公开后重新请求必须立即隐藏，C/D 在保存、删除和切换账号后失效对应缓存。
-- 旧用户不回填。B 在服务端去除首尾空白，按字符数校验，所有本人读写和删除均绑定鉴权后的用户 ID。全量保存省略 visibility 时回到 private。不能把请求体中的用户 ID 用作所有者。
 - 人才及收藏查询使用 `LEFT JOIN employer_visible_preferences($1::bigint) p ON p.seeker_id = u.id`。$1 绑定当前登录者，u 指被查询的求职者。选择空值时省略 preference，不能因偏好私有而过滤掉整名人才。禁止在这些查询中直接关联原表。该函数按调用者权限执行，不能替代 API 鉴权。
-- B 需补本人、第二名求职者、两家企业、管理员、停用、取消公开与删除后的 HTTP 回归，同步 Swagger 和 TS；C/D 在该接口可用后接入。数据库测试见 [TestPreferenceSchemaAndPrivacy](../server/internal/app/preference_schema_test.go)。
+- C 使用 [fetchPreference、savePreference、deletePreference](../web/src/features/auth/api.ts) 对接个人中心。D 在 `GET /api/talents` 和 `GET /api/favorites?type=talent` 中按 [SeekerProfile](../web/src/shared/api/types.ts) 的可选字段 `items[].preference` 展示三字段。管理员可查人才，响应中始终省略偏好。
+- 验收见[偏好接口测试](../server/internal/app/preference_test.go)和[数据库测试](../server/internal/app/preference_schema_test.go)，覆盖两名求职者、两家企业、管理员、停用、改回私有、省略可见范围和删除。

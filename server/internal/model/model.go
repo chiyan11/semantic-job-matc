@@ -36,14 +36,21 @@ type ManagedProfile struct {
 	Bio   string `json:"bio"`
 }
 
+type SeekerPreference struct {
+	TargetTitle string `json:"targetTitle" binding:"required" minLength:"2" maxLength:"100"`
+	City        string `json:"city" maxLength:"50"`
+	Visibility  string `json:"visibility" enums:"private,employers" default:"private"`
+}
+
 type SeekerProfile struct {
-	ID         int64     `json:"id"`
-	Email      string    `json:"email"`
-	Name       string    `json:"name"`
-	Phone      string    `json:"phone"`
-	Bio        string    `json:"bio"`
-	ResumeText string    `json:"resumeText"`
-	CreatedAt  time.Time `json:"createdAt"`
+	ID         int64             `json:"id"`
+	Email      string            `json:"email"`
+	Name       string            `json:"name"`
+	Phone      string            `json:"phone"`
+	Bio        string            `json:"bio"`
+	ResumeText string            `json:"resumeText"`
+	CreatedAt  time.Time         `json:"createdAt"`
+	Preference *SeekerPreference `json:"preference,omitempty"`
 }
 
 type Employer struct {

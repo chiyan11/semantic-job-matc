@@ -33,7 +33,75 @@ func (h *AuthHandler) RegisterRoutes(api *gin.RouterGroup, mw *middleware.Manage
 	auth.POST("/login", mw.RateLimit(5, 10), h.login)
 	auth.GET("/me", mw.AuthRequired(), h.me)
 	auth.PUT("/me", mw.AuthRequired(), h.updateProfile)
+	preference := auth.Group("/me/preference", mw.AuthRequired(), mw.RequireRole("seeker"))
+	preference.GET("", h.getPreference)
+	preference.PUT("", h.savePreference)
+	preference.DELETE("", h.deletePreference)
 	auth.POST("/resume/upload", mw.AuthRequired(), mw.RequireRole("seeker"), mw.RateLimit(1, 3), h.uploadResume)
+}
+
+// @Summary      读取本人求职偏好（仅求职者）
+// @Tags         认证
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} Envelope{data=model.SeekerPreference} "未设置时 data 为 null"
+// @Failure      401,403 {object} Envelope
+// @Router       /api/auth/me/preference [get]
+func (h *AuthHandler) getPreference(c *gin.Context) {
+	p, err := h.svc.GetPreference(c.Request.Context(), middleware.UserID(c))
+	if err != nil {
+		mapError(c, err, 50044, "读取求职偏好失败")
+		return
+	}
+	OK(c, p)
+}
+
+// @Summary      全量保存本人求职偏好（仅求职者）
+// @Tags         认证
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body body model.SeekerPreference true "省略 city 表示不限，省略 visibility 恢复私有"
+// @Success      200 {object} Envelope{data=model.SeekerPreference}
+// @Failure      400,401,403 {object} Envelope
+// @Router       /api/auth/me/preference [put]
+func (h *AuthHandler) savePreference(c *gin.Context) {
+	// Defaults apply to omitted fields. Explicit JSON null must fail validation.
+	req := struct {
+		TargetTitle string  `json:"targetTitle" binding:"required"`
+		City        *string `json:"city" binding:"required"`
+		Visibility  *string `json:"visibility" binding:"required"`
+	}{City: new(""), Visibility: new("private")}
+	if !bindAdminJSON(c, &req) {
+		return
+	}
+	id := middleware.UserID(c)
+	p, err := h.svc.SavePreference(c.Request.Context(), id, model.SeekerPreference{
+		TargetTitle: req.TargetTitle, City: *req.City, Visibility: *req.Visibility,
+	})
+	if err != nil {
+		mapError(c, err, 50045, "保存求职偏好失败")
+		return
+	}
+	recordAudit(c, h.audit, "preference.update", "user_id="+strconv.FormatInt(id, 10))
+	OK(c, p)
+}
+
+// @Summary      清除本人求职偏好（仅求职者）
+// @Tags         认证
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} Envelope{data=object{deleted=bool}}
+// @Failure      401,403 {object} Envelope
+// @Router       /api/auth/me/preference [delete]
+func (h *AuthHandler) deletePreference(c *gin.Context) {
+	id := middleware.UserID(c)
+	if err := h.svc.DeletePreference(c.Request.Context(), id); err != nil {
+		mapError(c, err, 50046, "清除求职偏好失败")
+		return
+	}
+	recordAudit(c, h.audit, "preference.delete", "user_id="+strconv.FormatInt(id, 10))
+	OK(c, gin.H{"deleted": true})
 }
 
 type registerRequest struct {

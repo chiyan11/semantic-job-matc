@@ -16,8 +16,8 @@ func NewFavoriteService(users repository.UserRepository, favorites repository.Fa
 	return &FavoriteService{users: users, favorites: favorites}
 }
 
-func (s *FavoriteService) ListTalents(ctx context.Context, q string) ([]model.SeekerProfile, error) {
-	return s.users.ListSeekers(ctx, q)
+func (s *FavoriteService) ListTalents(ctx context.Context, viewerID int64, q string) ([]model.SeekerProfile, error) {
+	return s.users.ListSeekers(ctx, viewerID, q)
 }
 
 func (s *FavoriteService) AddFavorite(ctx context.Context, userID int64, targetType string, targetID int64) error {
