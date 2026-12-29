@@ -80,5 +80,6 @@ Vitest 的 stderr 仍有既有提示：React Router v7 future flags、他人页�
 ## 6. 交付记录
 
 - 2026-12-29：功能与首轮回归证据提交 `20002e2`，包括角色统计、公共错误识别、重复申请与并发邀请的 40900 刷新、19 个测试文件 63 项测试、9 张脱敏截图和本交接文档。
-- 同日补记提交 `c6bd9cf` 将分支推送至 `origin`，并创建以 `main` 为目标的 [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17)（两个提交：`20002e2`、`c6bd9cf`）。
+- 同日补记提交 `c6bd9cf` 将分支推送至 `origin`，并创建以 `main` 为目标的 [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17)；后续证据与 CI 结果仍在本节续记。
 - GitHub Actions `CI` 对 `c6bd9cf` 的 `pull_request` 运行 [52431694421](https://github.com/chiyan11/semantic-job-matc/actions/runs/52431694421) 和 `push` 运行 [52431634270](https://github.com/chiyan11/semantic-job-matc/actions/runs/52431634270) 均完成；两次运行的 `frontend`、`backend`、`integration` 共 6 个任务全部 `success`，PR 的 `mergeable_state=clean`、`merged=false`。CI 通过仅说明自动检查通过，**仍待队友评审及维护者合并**，不记为已合入。
+- 验证当时的 PR 头 `c92f526`（CI/PR 结果补记提交）的两组 `CI` 运行 `pull_request` [52432354578](https://github.com/chiyan11/semantic-job-matc/actions/runs/52432354578) 和 `push` [52432348833](https://github.com/chiyan11/semantic-job-matc/actions/runs/52432348833) 也均完成，`frontend`、`backend`、`integration` 全部 `success`，PR 仍为开放、未合并、无评审意见。后续如仅提交文档记录，以 PR 页面最新检查为准。
