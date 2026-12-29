@@ -24,6 +24,7 @@ import { fetchFavorites, removeFavorite } from '../favorites/api'
 import { type Profile, type SeekerProfile, type FavoriteJob } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
 import { SeekerPreferenceCard } from './SeekerPreferenceCard'
+import { TalentPreferenceDisplay } from '../talents/TalentPreferenceDisplay'
 
 const { Text } = Typography
 
@@ -219,7 +220,12 @@ export function ProfilePage() {
                         <Tag>{seeker.email}</Tag>
                       </Space>
                     }
-                    description={seeker.resumeText || seeker.bio || '暂无简历信息'}
+                    description={
+                      <Space direction="vertical" size={4}>
+                        <TalentPreferenceDisplay preference={seeker.preference} />
+                        <Text>{seeker.resumeText || seeker.bio || '暂无简历信息'}</Text>
+                      </Space>
+                    }
                   />
                 </List.Item>
               )

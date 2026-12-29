@@ -4,7 +4,7 @@ import { ConfigProvider, message } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MyStats, Profile, Role } from '../../shared/api/types'
+import type { MyStats, Profile, Role, SeekerProfile } from '../../shared/api/types'
 import { ProfilePage } from './ProfilePage'
 
 const profileApi = vi.hoisted(() => ({
@@ -212,5 +212,75 @@ describe('按当前身份展示统计', () => {
     expect(screen.queryByText('已发送求职意向')).toBeNull()
     expect(screen.queryByText('简历文本字数')).toBeNull()
     expect(profileApi.fetchPreference).not.toHaveBeenCalled()
+  })
+})
+
+describe('收藏的人才展示求职偏好', () => {
+  const favoriteTalent: SeekerProfile = {
+    id: 9,
+    email: 'talent@demo.local',
+    name: '李四',
+    phone: '13800000000',
+    bio: '两年 Go 后端开发',
+    resumeText: '熟悉 PostgreSQL 与向量检索',
+    createdAt: '2026-01-02T00:00:00Z',
+    preference: { targetTitle: '后端开发', city: '杭州', visibility: 'employers' },
+  }
+
+  function renderEmployer() {
+    auth.user = { ...auth.user!, id: 1, name: '星云科技', email: 'employer@demo.local', role: 'employer' }
+    profileApi.fetchProfile.mockReset().mockResolvedValue({ ...oldProfile, ...auth.user })
+    statsApi.fetchMyStats.mockReset().mockResolvedValue({
+      intentsSent: 0,
+      favorites: 1,
+      jobsPublished: 1,
+      intentsReceived: 0,
+      invitationsSent: 0,
+      invitationsReceived: 0,
+      resumeChars: 0,
+    })
+    return render(
+      <ConfigProvider locale={zhCN}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter>
+            <ProfilePage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ConfigProvider>,
+    )
+  }
+
+  it('企业收藏人才列表展示公开的岗位、城市与可见范围', async () => {
+    favoritesApi.fetchFavorites.mockResolvedValue({ items: [favoriteTalent], total: 1 })
+    renderEmployer()
+    expect(await screen.findByText('收藏的人才')).toBeInTheDocument()
+    expect(await screen.findByText('目标职位：后端开发')).toBeInTheDocument()
+    expect(screen.getByText('期望城市：杭州')).toBeInTheDocument()
+    expect(screen.getByText('可见范围：向认证企业公开')).toBeInTheDocument()
+    expect(profileApi.fetchPreference).not.toHaveBeenCalled()
+  })
+
+  it('城市留空显示不限；缺少偏好或私有偏好时不展示偏好', async () => {
+    favoritesApi.fetchFavorites.mockResolvedValue({
+      items: [{ ...favoriteTalent, preference: { targetTitle: '后端开发', city: '', visibility: 'employers' } }],
+      total: 1,
+    })
+    const { unmount } = renderEmployer()
+    expect(await screen.findByText('期望城市：不限')).toBeInTheDocument()
+    unmount()
+
+    favoritesApi.fetchFavorites.mockResolvedValue({ items: [{ ...favoriteTalent, preference: undefined }], total: 1 })
+    const missing = renderEmployer()
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    expect(screen.queryByTestId('talent-preference')).toBeNull()
+    missing.unmount()
+
+    favoritesApi.fetchFavorites.mockResolvedValue({
+      items: [{ ...favoriteTalent, preference: { targetTitle: '后端开发', city: '杭州', visibility: 'private' } }],
+      total: 1,
+    })
+    renderEmployer()
+    expect(await screen.findByText('李四')).toBeInTheDocument()
+    expect(screen.queryByTestId('talent-preference')).toBeNull()
   })
 })
