@@ -1,13 +1,22 @@
 # Windows 发布与验收说明
 
-维护人 A，部署协作 D · 2026-12-28 · API 0.4.0 候选版 · 数据库 00004
+维护人 A，部署协作 D · 2026-12-29 · API 0.4.0 候选版 · 数据库 00004
+
+本轮以 `1565ae5` 为代码基线。解压后，求职者的个人中心应显示“求职偏好”和“收到的招聘邀请”，企业应看到“发出的招聘邀请”。求职者明确公开偏好后，已启用的企业可以在人才查询和收藏人才两处查看。开发服务器和解压版结果不一致时，先核对进程路径、ZIP 摘要与内嵌版本。
 
 ## 从 ZIP 启动
 
 1. 使用 Windows x64，准备 PostgreSQL 16、pgvector 0.8.x 和 PostgreSQL 迁移工具 `goose-db` v3.29.0。发布包内置前端，运行时不用安装 Node 或 Go。数据库、模型和真实配置均不随包分发。
-2. 对照同目录的 `.sha256` 校验压缩包，解压到新的空目录。在解压目录用 PowerShell 核验清单，存在任何不匹配时停止。
+2. 对照交付记录和同目录的 `.sha256` 校验压缩包。从 ZIP 所在目录运行以下 PowerShell 命令。使用全新的目录解压，任何校验不匹配时停止。
 
 ```powershell
+$ErrorActionPreference = 'Stop'
+$zip = 'semantic-job-matc-windows-amd64.zip'
+$expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'ZIP 校验失败' }
+$destination = Join-Path (Get-Location) ("check-" + [guid]::NewGuid().ToString('N'))
+Expand-Archive -LiteralPath $zip -DestinationPath $destination
+Set-Location -LiteralPath $destination
 Get-Content -LiteralPath ./SHA256SUMS.txt | ForEach-Object {
     $hash, $relative = $_ -split '  ', 2
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $relative).Hash -ne $hash) {
@@ -27,6 +36,8 @@ $env:GOOSE_DBSTRING = $env:DATABASE_URL
 goose-db -env none -dir migrations up
 if ($LASTEXITCODE -ne 0) { throw '迁移失败，请先检查数据库和 pgvector' }
 goose-db -env none -dir migrations status
+if ($LASTEXITCODE -ne 0) { throw '无法核对迁移状态' }
+Remove-Item Env:GOOSE_DBSTRING, Env:GOOSE_DRIVER -ErrorAction SilentlyContinue
 ./server.exe
 ```
 
@@ -46,7 +57,17 @@ goose-db -env none -dir migrations status
 
 ## 从仓库构建和验证
 
-使用 GoLand 服务窗口时，先从仓库根目录执行 `.\一键启动.cmd -DatabaseOnly`，它只准备本机数据库并补齐迁移。再用 GoLand 启动 `server/cmd/server` 和 `web` 的 `npm run dev`。如果之前双击过完整启动脚本，先确认 18080、5173 的占用者，不要重复启动同一服务。
+### 从 GoLand 运行后端时启动 PostgreSQL
+
+Windows 本机开发可在项目根目录的 `.env` 或 GoLand 后端运行配置中设置 `LOCAL_POSTGRES_AUTOSTART=true`。为后端选择 `server` 工作目录并运行 `cmd/server`，前端照常运行 `npm run dev`。使用已有的前后端运行组合也有效。仅打开 IDE 或添加数据库面板连接不会触发这个选项。
+
+- 默认关闭。只允许 `APP_ENV=development`，连接地址限 `localhost` 或 `127.0.0.1`，查询参数只允许 `sslmode`。使用连接地址中的端口，缺省 5432。其他环境及远程库请保持关闭。
+- 本机端口已有监听时不启动第二个实例，由后端继续验证身份和库表。端口空闲时使用 `%USERPROFILE%\.local\pg16\pgsql\bin\pg_ctl.exe` 等待数据库就绪，最多 30 秒。默认数据目录为 `%USERPROFILE%\.local\pg16\data`，也可用 `PGDATA` 指定已初始化的本地绝对路径。数据库日志为数据目录下的 `local-start.log`。停止后端后数据库仍会运行。
+- 自动启动只负责已有实例，不创建数据目录或数据库，不执行迁移。首次准备或有新迁移时，从仓库根目录运行 `.\一键启动.cmd -DatabaseOnly`。关闭自动启动时也可以使用此命令。避免重复启动占用 18080 或 5173 的进程。
+
+如果 GoLand 报 `database connection failed`，先确认工作目录和数据库地址，检查运行配置是否覆盖了本机配置。用 `Test-NetConnection localhost -Port 5432` 检查默认端口，自定义环境请换成实际地址和端口。端口已有监听但仍无法连接时，检查进程归属、数据库名、凭据和迁移版本。不要删除数据目录或强制移除数据库锁文件。
+
+### 真实模型与构建检查
 
 真实模型复验使用仓库内的 `docs/embedding-evaluation.md` 和 `server/eval/qwen.py`。请另建隔离演示库并使用合成数据。先启动适配器，在启动解压版的 PowerShell 会话设置以下变量，关闭该会话即可解除覆盖。不要在日常开发库上试切模型。
 
@@ -76,10 +97,15 @@ $env:EMBEDDING_DIM = '256'
 | 检查 | 预期 |
 | --- | --- |
 | 三个演示账号依次登录，退出后切换身份 | 菜单随角色变化，前一账号的私有数据不可见 |
+| 求职者填写岗位和城市，保存并刷新，再改回私有、确认清除 | 默认私有。改回私有时本人保留内容，清除后本人读取为空。企业和管理员均无编辑表单 |
+| 企业发出邀请后，双方分别回到个人中心 | 发出数和收到数各增加 1。换号后应显示当前账号的统计 |
+| 向同一职位重复提交申请，再用两个窗口先后接受和拒绝同一邀请 | 两次冲突均为 HTTP 409、业务码 40900。重复申请保留附言，并发处理后显示先前成功的终态，不再显示过期按钮。确认没有自动重发 |
+| 企业先收藏人才，检查人才查询和个人中心“收藏的人才” | 仅公开时两处显示目标职位，城市留空显示“不限”。私有或清除后重新查询，接口省略 `preference`，页面不再展示。管理员无法查看 |
+| 同一企业再次向同一人发送同一职位的邀请 | 返回 HTTP 409、业务码 40900。保留附言，不自动重发，回读邀请记录，统计不应增加 |
 | 求职者修改简历，重启，重新登录 | 资料保持，推荐返回当前模型版本和分数，收藏、申请可查询 |
 | 企业发布，求职者投递，企业查看 | 只有本单位收到申请，其他企业不可见 |
 | 管理员在 Swagger 读取、修改单位和个人基本资料，停用再恢复 | 停用期间拒绝，恢复后旧令牌失效，审计可追溯，普通账号被拒绝 |
 | 两类资讯、招聘会、兼职逐一新增、修改、查询、删除 | 查询反映变更，重复删除返回 404。对照后台页面和 Swagger 验证 |
 | 管理员重建向量，求职者再查询 | 成功数等于总数，关闭职位与停用发布者无结果。使用真实模型另做异词对照评测 |
 
-本包用于本机联调。当前交付版本已包含求职偏好接口、个人表单与人才页/收藏人才两处企业展示，以及收发箱、职位管理与推荐跳转到职位详情；最终交付验证见 [test-report.md](test-report.md) 第 10 节（独立空库 26 步 81 项检查、26 张截图；本机 Docker 空卷冷启动 63 项接口回归 0 失败，O-1 已关闭）。真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)。
+本轮 A 在基线 `1565ae5` 上集成本机 PostgreSQL 按需启动与内嵌前端后重新构建，用于本机联调。当前交付包含 PR #19 的企业偏好展示与重复邀请处理、个人偏好表单、收发箱、职位管理和推荐详情跳转。A 的 Compose 与 Windows 解压包各通过 26 步 81 项检查，见 [platform-acceptance.md](platform-acceptance.md)；D 的独立空库验收及 26 张截图见 [test-report.md](test-report.md) 第 10 节，本机 Docker 空卷冷启动另有 63 项接口回归 0 失败（O-1 已关闭）。真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)。后续重新打包须按上表单独复核包摘要、数据库、模型和实际页面，容器可运行性以当前机器实测为准。

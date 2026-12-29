@@ -41,6 +41,11 @@ func run(ctx context.Context) error {
 	}
 	startup, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
+	if cfg.LocalPostgresAutostart {
+		if err := ensureLocalPostgres(startup, cfg.DatabaseURL, startPortablePostgres); err != nil {
+			return err
+		}
+	}
 	application, err := app.New(startup, cfg)
 	if err != nil {
 		return err

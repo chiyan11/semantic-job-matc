@@ -1,6 +1,8 @@
 # 题目 3 项目看板与答辩安排
 
-维护人 李响（A） · 更新 2026-12-29 · API 0.4.0 · 数据库 00004 · [平台验收记录](platform-acceptance.md) · [最终验收记录](test-report.md#10-2026-12-29-最终交付验收偏好展示邀请冲突刷新与三角色复测)
+维护人 李响（A） · 2026-12-29 · API 0.4.0 · 数据库 00004 · [平台验收记录](platform-acceptance.md) · [答辩讲稿与彩排表](platform-defense.md)
+
+**当前交付基线为 `1565ae5`。** [PR #19](https://github.com/chiyan11/semantic-job-matc/pull/19) 已合入，企业偏好展示与邀请冲突刷新已进入主分支。PR #20 同步了合入记录。下方各轮历史记录保留当时的结论。
 
 本页按指导书题目 3 的五项基本要求和 AI 第 6 项跟踪。状态依据仓库实现与本次本地测试，未收到的同学评审、外部服务评测或现场演示不计为完成。任务编号是仓库内引用，未向外部平台建单。
 
@@ -27,7 +29,7 @@
 | A02 | A | 本地通过 | 00001–00004、偏好默认私有、企业查询、停用隐藏、空表回滚及有数据拒绝降级，见[字段说明](platform.md)及[迁移测试](../server/internal/app/preference_schema_test.go) |
 | A03 | A | 本地通过 | 注册角色、JWT、停用与恢复、拒绝访问审计、限流、跨域、上传限制及跨账号缓存验证。相关包 security、middleware、service、handler |
 | A04 | A | 本地通过 | 后台资料、统计、重建、审计与三类内容管理，Swagger 0.4.0 和 TS 调用封装。见 `TestAdminContentLifecycle` |
-| A05 | A，D 配合 | 候选包本地通过，待同学评审 | [Windows 与 Compose 验收](platform-acceptance.md)、校验清单、三角色冒烟和恢复演练。未向外发布 |
+| A05 | A，D 配合 | `1565ae5` 基线重新打包并通过本机验收，待同学评审和现场彩排 | [Windows 与 Compose 验收](platform-acceptance.md)各 81 项通过，另测本机 PostgreSQL 启动、Qwen、权限、迁移保护和恢复。[现场预案](platform-defense.md)已备，未对外发布 |
 | B01 · P0 | B → C | 接口已合入 | [单位和职位接口](business.md)。按 employer_id 限定编辑和开闭，修改与旧向量失效原子提交，失败可重试 |
 | B02 · P0 | B → C/D | 接口已合入 | [收发箱及状态](business.md)。双向独立去重、原子处理、归属校验、关闭后历史、邀请统计见[业务集成测试](../server/internal/app/business_test.go) |
 | B03 · P0 | A → B → C/D | 已关闭（2026-12-29 最终验收通过） | [本人 GET/PUT/DELETE、人才与收藏可见性](business.md#b03-求职偏好)及[跨账号测试](../server/internal/app/preference_test.go)。C 已接个人偏好表单；D 已接人才页与收藏人才两处企业展示，并完成未设置/公开/城市空/私有/清除四态、管理员与停用不可见验收，见 [test-report.md](test-report.md) 第 10 节 |
@@ -128,7 +130,14 @@
 - 三角色接口回归 63 项全部 PASS、0 失败（原始输出 [docker-coldstart-results.txt](docker-coldstart-results.txt)）；**O-1 关闭**，容器冷启动由 D 本机空卷实测、A 候选环境记录与 CI `integration` 三方共同证明。详见 [test-report.md](test-report.md) 第 10.5 节。
 - 仍待人工：四位成员现场口头彩排（正式答辩前）；O-5 招聘会城市筛选按需补充。
 
-## 平台周报 · 截至 2026-12-28
+## 平台周报 · 2026-12-29
+
+- **版本与集成**　主分支 `1565ae5` 包含 PR #19、#20，[基线 CI](https://github.com/chiyan11/semantic-job-matc/actions/runs/52466470325) 三项通过。按最新源码重新生成内嵌资源和 Windows x64 包。新增默认关闭的本机数据库启动选项，使用方法见[部署说明](release.md)。
+- **本地验收**　独立测试库常规和竞态测试各 37 个顶层用例，均无跳过。前端 71 项通过。Windows 解压版和 Compose 分别运行 26 步、81 项检查，均无失败。另用真实 Qwen 复核推荐和模型故障，备份还原后 12 张表的行数与内容摘要一致。详见[本次证据](platform-acceptance.md)。
+- **企业端复核**　PR #19 已合入并随本轮打包。人才及收藏两处偏好、撤销可见性、城市留空、重复邀请和跨企业归属均已复测。D 本机 Docker 的 O-1 单独保留。
+- **发布前确认**　任务分支通过检查及同学评审后再经 PR 合入。如代码有变动，A 重新构建并登记摘要，D 按同一包回归。两轮讲解和实机确认按[现场表](platform-defense.md)记录。
+
+## 历史周报 · 2026-12-28
 
 - 本轮完成 00004 及回滚保护、GoLand 数据库模式、Windows 内嵌更新、Compose 冷启动、三角色浏览器冒烟、备份恢复与本机 Qwen 复核。环境、命令及观察值见[平台验收记录](platform-acceptance.md)。
 - 交接次序为 B 接入偏好接口，C 并行补职位、推荐和收发箱，D 根据最终版本更新回归材料。接口落地后联测偏好公开和撤销，检查账号切换后无残留。
