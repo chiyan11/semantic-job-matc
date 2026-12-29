@@ -1,13 +1,22 @@
 # Windows 发布与验收说明
 
-维护人 A，部署协作 D · 2026-12-28 · API 0.4.0 候选版 · 数据库 00004
+维护人 A，部署协作 D · 2026-12-29 · API 0.4.0 候选版 · 数据库 00004
+
+本轮以 `a8e82a5` 为代码基线，包含求职偏好、个人中心邀请统计和重复操作后的刷新。用解压版打开个人中心，求职者应看到“求职偏好”和“收到的招聘邀请”，企业应看到“发出的招聘邀请”。若只有开发服务器能看到这些变化，先检查正在运行的程序路径和 ZIP 摘要，再按下文重建。企业端的人才列表和收藏列表尚未展示偏好。
 
 ## 从 ZIP 启动
 
 1. 使用 Windows x64，准备 PostgreSQL 16、pgvector 0.8.x 和 PostgreSQL 迁移工具 `goose-db` v3.29.0。发布包内置前端，运行时不用安装 Node 或 Go。数据库、模型和真实配置均不随包分发。
-2. 对照同目录的 `.sha256` 校验压缩包，解压到新的空目录。在解压目录用 PowerShell 核验清单，存在任何不匹配时停止。
+2. 对照交付记录和同目录的 `.sha256` 校验压缩包。从 ZIP 所在目录运行以下 PowerShell 命令。使用全新的目录解压，任何校验不匹配时停止。
 
 ```powershell
+$ErrorActionPreference = 'Stop'
+$zip = 'semantic-job-matc-windows-amd64.zip'
+$expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'ZIP 校验失败' }
+$destination = Join-Path (Get-Location) ("check-" + [guid]::NewGuid().ToString('N'))
+Expand-Archive -LiteralPath $zip -DestinationPath $destination
+Set-Location -LiteralPath $destination
 Get-Content -LiteralPath ./SHA256SUMS.txt | ForEach-Object {
     $hash, $relative = $_ -split '  ', 2
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $relative).Hash -ne $hash) {
@@ -27,6 +36,8 @@ $env:GOOSE_DBSTRING = $env:DATABASE_URL
 goose-db -env none -dir migrations up
 if ($LASTEXITCODE -ne 0) { throw '迁移失败，请先检查数据库和 pgvector' }
 goose-db -env none -dir migrations status
+if ($LASTEXITCODE -ne 0) { throw '无法核对迁移状态' }
+Remove-Item Env:GOOSE_DBSTRING, Env:GOOSE_DRIVER -ErrorAction SilentlyContinue
 ./server.exe
 ```
 
@@ -76,10 +87,14 @@ $env:EMBEDDING_DIM = '256'
 | 检查 | 预期 |
 | --- | --- |
 | 三个演示账号依次登录，退出后切换身份 | 菜单随角色变化，前一账号的私有数据不可见 |
+| 求职者填写岗位和城市，保存并刷新，再改回私有、确认清除 | 默认私有。改回私有时本人保留内容，清除后本人读取为空。企业和管理员均无编辑表单 |
+| 企业发出邀请后，双方分别回到个人中心 | 发出数和收到数各增加 1。换号后应显示当前账号的统计 |
+| 向同一职位重复提交申请，再用两个窗口先后接受和拒绝同一邀请 | 两次冲突均为 HTTP 409、业务码 40900。重复申请保留附言，并发处理后显示先前成功的终态，不再显示过期按钮。确认没有自动重发 |
+| 企业先收藏人才，再分别请求人才列表和人才收藏 | 仅显式公开时返回 `preference`，撤销或清除后两个响应都省略该字段。另行记录页面是否已展示，不能用接口结果代替页面验收 |
 | 求职者修改简历，重启，重新登录 | 资料保持，推荐返回当前模型版本和分数，收藏、申请可查询 |
 | 企业发布，求职者投递，企业查看 | 只有本单位收到申请，其他企业不可见 |
 | 管理员在 Swagger 读取、修改单位和个人基本资料，停用再恢复 | 停用期间拒绝，恢复后旧令牌失效，审计可追溯，普通账号被拒绝 |
 | 两类资讯、招聘会、兼职逐一新增、修改、查询、删除 | 查询反映变更，重复删除返回 404。对照后台页面和 Swagger 验证 |
 | 管理员重建向量，求职者再查询 | 成功数等于总数，关闭职位与停用发布者无结果。使用真实模型另做异词对照评测 |
 
-本包用于本机联调。求职偏好只交付数据库结构与可见性约束。收发箱、完整职位管理、推荐跳转等页面仍须接入，真实模型评测、三角色回归与外部部署分别记录。
+本包用于本机联调，已包含职位管理、单位与职位详情、推荐跳转、申请与邀请收发箱。企业端人才偏好展示和重复邀请后的刷新还需单独验收。前端有新提交时重新打包，记录代码版本、ZIP 摘要、数据库版本和模型名称。将本机、容器、真实模型与现场演示结果分开记录。

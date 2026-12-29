@@ -1,6 +1,8 @@
 # 题目 3 项目看板与答辩安排
 
-维护人 李响（A） · 2026-12-28 · API 0.4.0 · 数据库 00004 · [平台验收记录](platform-acceptance.md)
+维护人 李响（A） · 2026-12-29 · API 0.4.0 · 数据库 00004 · [平台验收记录](platform-acceptance.md) · [答辩讲稿与彩排表](platform-defense.md)
+
+**当前交付基线为 `a8e82a5`。** [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17) 已合入，邀请统计和冲突刷新已完成内嵌打包和双环境复测。下方 C01 提交时的评审状态和各成员历史记录按当时进度保留。
 
 本页按指导书题目 3 的五项基本要求和 AI 第 6 项跟踪。状态依据仓库实现与本次本地测试，未收到的同学评审、外部服务评测或现场演示不计为完成。任务编号是仓库内引用，未向外部平台建单。
 
@@ -27,10 +29,10 @@
 | A02 | A | 本地通过 | 00001–00004、偏好默认私有、企业查询、停用隐藏、空表回滚及有数据拒绝降级，见[字段说明](platform.md)及[迁移测试](../server/internal/app/preference_schema_test.go) |
 | A03 | A | 本地通过 | 注册角色、JWT、停用与恢复、拒绝访问审计、限流、跨域、上传限制及跨账号缓存验证。相关包 security、middleware、service、handler |
 | A04 | A | 本地通过 | 后台资料、统计、重建、审计与三类内容管理，Swagger 0.4.0 和 TS 调用封装。见 `TestAdminContentLifecycle` |
-| A05 | A，D 配合 | 候选包本地通过，待同学评审 | [Windows 与 Compose 验收](platform-acceptance.md)、校验清单、三角色冒烟和恢复演练。未向外发布 |
+| A05 | A，D 配合 | `a8e82a5` 基线的候选包本机通过，待评审与联合彩排 | [Windows 与 Compose 验收](platform-acceptance.md)、内嵌偏好表单、三角色页面、权限、备份恢复和[现场预案](platform-defense.md)。未对外发布 |
 | B01 · P0 | B → C | 接口已合入 | [单位和职位接口](business.md)。按 employer_id 限定编辑和开闭，修改与旧向量失效原子提交，失败可重试 |
 | B02 · P0 | B → C/D | 接口已合入 | [收发箱及状态](business.md)。双向独立去重、原子处理、归属校验、关闭后历史、邀请统计见[业务集成测试](../server/internal/app/business_test.go) |
-| B03 · P0 | A → B → C/D | 接口本地通过，待评审 | [本人 GET/PUT/DELETE、人才与收藏可见性](business.md#b03-求职偏好)及[跨账号测试](../server/internal/app/preference_test.go)。C 接个人偏好表单，D 接人才展示并回归撤销公开、切换账号 |
+| B03 · P0 | A → B → C/D | 接口随 PR #14 合入，个人表单随 PR #15 合入 | [本人 GET/PUT/DELETE、人才与收藏可见性](business.md#b03-求职偏好)及[跨账号测试](../server/internal/app/preference_test.go)。A 已复验两处接口，D 的 [PR #19](https://github.com/chiyan11/semantic-job-matc/pull/19) 已提交人才及收藏展示，合入后再联验撤销公开、切换账号 |
 | B04 · P0 | B → A/D | 已由 D 独立复验 | [真实模型评测记录](embedding-evaluation.md)。含异词、同词、无关、空文本和已关闭对照；D 本机两轮复跑排名、指标与 B/A 一致，见文末「D 独立复核记录」 |
 | C01 · P0 | C | PR #15 已合入；本轮增强 PR #17 已提交、CI 通过，待评审 | 职位详情与单位页、企业职位管理、双向收发箱及操作权限已随 PR #10 合入；个人中心求职偏好表单已随 PR #15 合入。本轮新增：求职者展示“收到的招聘邀请”、企业展示“发出的招聘邀请”，保留原有申请和收藏统计；重复投递与并发处理返回 40900 后提示并刷新对应列表和个人统计，保留表单或服务端已确认终态，不自动重发；公共请求层保留状态码和业务码以准确识别冲突。提交 `20002e2`、补记 `c6bd9cf`，见 [PR #17](https://github.com/chiyan11/semantic-job-matc/pull/17)、[C 回归交接与证据](c-regression-handover.md)及下方 C 本地验证记录，最终页面验收和两处企业偏好展示仍交 D |
 | C02 · P0 | C | 已随 PR #10 合入 | 推荐卡片可定位职位，可选用本人简历；hash-v1 明确显示占位联调警告，真实模型不显示该警告。发布与编辑按 indexed 状态提示索引结果，不承诺必然成功。见 `recommend/RecommendPage.test.tsx` 与 C 本地验证记录 |
@@ -111,7 +113,14 @@
   - **答辩材料定稿**：完成 [design-diagrams.md](design-diagrams.md)（7 类设计图与代码对照）、[test-evidence.md](test-evidence.md)（系统测试证据与缺陷 E-1~E-5）、更新 [report.md](report.md)，并制作正式答辩 PPT `docs/slides/答辩演示.pptx`。
   - **仍未完成**：D02 本机 Docker Desktop 冷启动（系统需安装 KB5143579 并重启后启用 VirtualMachinePlatform；当前以 A 候选环境冷启动与 CI `integration` 为容器证据，O-1 保留）；B03 偏好接口未上线（O-7 保留）。
 
-## 平台周报 · 截至 2026-12-28
+## 平台周报 · 2026-12-29
+
+- **版本与集成**　PR #14 至 #17 已合入。主分支 `a8e82a5` 的 [CI](https://github.com/chiyan11/semantic-job-matc/actions/runs/52434303632) 三项通过。本轮重新生成内嵌资源和 Windows x64 包，包内个人中心已显示求职偏好和邀请统计。该 CI 只覆盖主分支基线。
+- **本地验收**　独立测试库常规和竞态测试各 34 个顶层用例，均无跳过。前端 63 项通过。解压版使用本机 Qwen，Compose 使用 hash。两套环境都完成了登录切号、求职偏好、推荐跳转、企业邀请、双方统计、重复投递与双窗口邀请冲突、后台页面和接口权限检查。独立空库恢复后 12 张表逐表比对一致。详见[本次证据](platform-acceptance.md)。
+- **先完成企业端联调**　D 已在 [PR #19](https://github.com/chiyan11/semantic-job-matc/pull/19) 提交两处偏好展示、重复邀请刷新及新版内嵌资源。本包以已合入的 PR #17 为准。合并时保留最新前端源码，重新构建内嵌目录，不能用旧包覆盖新页面。A、D 再复核公开、撤销、停用和切号。
+- **再确认发布**　前端有变更时 A 重新内嵌、打包和记录摘要，D 用同一包复测并更新报告。任务分支通过检查及同学评审后再经 PR 合入。两轮现场彩排和最终确认按[现场表](platform-defense.md)记录。
+
+## 历史周报 · 2026-12-28
 
 - 本轮完成 00004 及回滚保护、GoLand 数据库模式、Windows 内嵌更新、Compose 冷启动、三角色浏览器冒烟、备份恢复与本机 Qwen 复核。环境、命令及观察值见[平台验收记录](platform-acceptance.md)。
 - 交接次序为 B 接入偏好接口，C 并行补职位、推荐和收发箱，D 根据最终版本更新回归材料。接口落地后联测偏好公开和撤销，检查账号切换后无残留。

@@ -1,1 +1,0 @@
-import{Z as e,$ as o}from"./index-D3IURjUb.js";async function i(a,t){const{data:r}=await e.post("/api/favorites",{targetType:a,targetId:t});return o(r)}async function n(a,t){const{data:r}=await e.delete(`/api/favorites/${a}/${t}`);return o(r)}async function c(a){const{data:t}=await e.get("/api/favorites",{params:{type:a}});return o(t)}export{i as a,c as f,n as r};
