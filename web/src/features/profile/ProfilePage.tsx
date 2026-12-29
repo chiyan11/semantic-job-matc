@@ -23,6 +23,7 @@ import { fetchProfile, updateProfile, uploadResume } from '../auth/api'
 import { fetchFavorites, removeFavorite } from '../favorites/api'
 import { type Profile, type SeekerProfile, type FavoriteJob } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
+import { SeekerPreferenceCard } from './SeekerPreferenceCard'
 
 const { Text } = Typography
 
@@ -169,6 +170,8 @@ export function ProfilePage() {
           </div>
         </Form>
       </Card>
+
+      {user.role === 'seeker' && <SeekerPreferenceCard />}
 
       {user.role !== 'admin' && (
         <Card title={favoriteType === 'job' ? '收藏的职位' : '收藏的人才'} loading={favoritesQuery.isLoading}>
