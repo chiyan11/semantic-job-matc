@@ -5,8 +5,10 @@ import { fetchTalents } from './api'
 import { fetchFavorites, addFavorite, removeFavorite } from '../favorites/api'
 import { fetchMyJobs } from '../jobs/api'
 import { createInvitation } from '../intents/api'
+import { isConflictError } from '../../shared/api/http'
 import { type ManagedJob, type SeekerProfile } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
+import { TalentPreferenceDisplay } from './TalentPreferenceDisplay'
 
 const { Title, Paragraph, Text } = Typography
 
@@ -28,7 +30,14 @@ function InviteModal({ target, jobs, onClose }: { target: SeekerProfile; jobs: M
       qc.invalidateQueries({ queryKey: ['my-stats'] })
       onClose()
     },
-    onError: (err: Error) => message.error(err.message),
+    onError: (err: Error) => {
+      message.error(err.message)
+      if (isConflictError(err)) {
+        // 重复邀请返回 40900 时重查邀请记录与个人统计，不自动重发，保留弹窗与已填附言。
+        qc.invalidateQueries({ queryKey: ['invitations'] })
+        qc.invalidateQueries({ queryKey: ['my-stats'] })
+      }
+    },
   })
 
   return (
@@ -178,7 +187,8 @@ export function TalentsPage() {
                     </Space>
                   }
                   description={
-                    <Space direction="vertical" size={2}>
+                    <Space direction="vertical" size={4}>
+                      <TalentPreferenceDisplay preference={seeker.preference} />
                       {seeker.bio && <Text>{seeker.bio}</Text>}
                       <Paragraph ellipsis={{ rows: 3, expandable: true, symbol: '展开' }} style={{ marginBottom: 0 }}>
                         {seeker.resumeText || '暂无简历文本'}
