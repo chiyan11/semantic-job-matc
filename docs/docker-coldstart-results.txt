@@ -1,0 +1,74 @@
+INFO | login 3 demo accounts ok ts=163405
+PASS | 注册企业乙账号 | status=201
+INFO | E2 user id=4
+PASS | 企业乙发布两个职位 | statusA=201 statusB=201
+INFO | jobA=7 jobB=8
+PASS | 无开放职位（已关闭职位）邀请 | status=404 raw={"code":40400,"message":"资源不存在"}
+PASS | 关闭职位不出现在推荐结果 | topK50 返回 6 条, 不含 jobA=7
+PASS | 企业乙重新开放职位 | status=200/200
+PASS | 企业甲不能使用企业乙的职位发邀请 | status=404 raw={"code":40400,"message":"资源不存在"}
+PASS | 企业甲用本单位开放职位发邀请 | status=201 {"code":0,"message":"created","data":{"id":1,"jobId":6,"jobTitle":"全栈开发工程师","company":"星云科技","seekerId":2,"seekerName":"求职者小林","message":"D回归邀请：欢迎应聘","status":"pending","createdAt":"2026-12-29T08:34:05.760739Z"}}
+PASS | 同职位同求职者重复邀请 | status=409 raw={"code":40900,"message":"资源冲突或重复"}
+PASS | 空附言邀请 | status=201 raw={"code":0,"message":"created","data":{"id":3,"jobId":7,"jobTitle":"D回归-乙公司算法岗","company":"D回归乙公司","seekerId":2,"seekerName":"求职者小林","message":"","status":"pending","createdAt":"2026-12-29T08:34:05.778931Z"}}
+PASS | 附言 501 字被拒绝 | status=400 raw={"code":40000,"message":"请检查请求格式和字段取值"}
+PASS | 管理员调用邀请接口被拒 | status=403
+PASS | 求职者调用邀请接口被拒 | status=403
+PASS | 管理员可查询人才列表 | status=200 total=1
+PASS | 企业可查询人才列表 | status=200
+PASS | 求职者不能查询人才列表 | status=403
+PASS | 企业乙第二职位发邀请 | status=201 raw={"code":0,"message":"created","data":{"id":4,"jobId":8,"jobTitle":"D回归-乙公司前端岗","company":"D回归乙公司","seekerId":2,"seekerName":"求职者小林","message":"D回归撤回测试","status":"pending","createdAt":"2026-12-29T08:34:05.830344Z"}}
+PASS | 企业不能替求职者接受邀请 | status=403 raw={"code":40300,"message":"仅发送方可撤回，仅接收方可接受或拒绝"}
+PASS | 求职者接受邀请 | status=200 raw={"code":0,"message":"ok","data":{"id":1,"status":"accepted"}}
+PASS | 求职者拒绝邀请 | status=200 raw={"code":0,"message":"ok","data":{"id":3,"status":"rejected"}}
+PASS | 求职者不能撤回企业发出的邀请 | status=403 raw={"code":40300,"message":"仅发送方可撤回，仅接收方可接受或拒绝"}
+PASS | 企业撤回邀请 | status=200 raw={"code":0,"message":"ok","data":{"id":4,"status":"withdrawn"}}
+PASS | 邀请状态非法值被拒绝 | status=400 raw={"code":40001,"message":"意向状态无效"}
+INFO | E1 收件箱 total=1; SEEKER 收件箱 total=3; 状态=4:withdrawn,3:rejected,1:accepted
+PASS | 求职者申请企业乙职位A | status=201 raw={"code":0,"message":"created","data":{"id":1,"jobId":7,"jobTitle":"D回归-乙公司算法岗","company":"D回归乙公司","seekerId":2,"seekerName":"求职者小林","message":"D回归申请1","status":"pending","createdAt":"2026-12-29T08:34:05.936126Z"}}
+PASS | 同职位重复申请 | status=409 raw={"code":40900,"message":"资源冲突或重复"}
+PASS | 求职者申请企业乙职位B | status=201
+PASS | 求职者申请企业甲职位1 | status=201
+PASS | 求职者撤回申请 | status=200 raw={"code":0,"message":"ok","data":{"id":4,"status":"withdrawn"}}
+PASS | 求职者不能替企业接受申请 | status=403 raw={"code":40300,"message":"仅发送方可撤回，仅接收方可接受或拒绝"}
+PASS | 企业接受申请 | status=200 raw={"code":0,"message":"ok","data":{"id":1,"status":"accepted"}}
+PASS | 企业拒绝申请 | status=200 raw={"code":0,"message":"ok","data":{"id":3,"status":"rejected"}}
+PASS | 企业甲不能处理企业乙收到的申请 | status=404 raw={"code":40400,"message":"资源不存在"}
+INFO | stats E1: {"code":0,"message":"ok","data":{"intentsSent":0,"favorites":0,"jobsPublished":6,"intentsReceived":1,"invitationsSent":1,"invitationsReceived":0,"resumeChars":0}}
+INFO | stats E2: {"code":0,"message":"ok","data":{"intentsSent":0,"favorites":0,"jobsPublished":2,"intentsReceived":2,"invitationsSent":2,"invitationsReceived":0,"resumeChars":0}}
+INFO | stats SK: {"code":0,"message":"ok","data":{"intentsSent":3,"favorites":0,"jobsPublished":0,"intentsReceived":0,"invitationsSent":0,"invitationsReceived":3,"resumeChars":55}}
+PASS | 管理员用户列表包含新注册企业乙 | status=200 total=4
+PASS | 管理员读取企业乙资料 | status=200 raw={"code":0,"message":"ok","data":{"id":4,"email":"d_reg_emp2_163405@test.local","disabled":false,"name":"D回归乙公司","role":"employer","createdAt":"2026-12-29T08:34:05.583719Z","phone":"","bio":""}}
+PASS | 管理员修改企业乙资料 | status=200 raw={"code":0,"message":"ok","data":{"id":4,"email":"d_reg_emp2_163405@test.local","disabled":false,"name":"D回归乙公司（已改）","role":"employer","createdAt":"2026-12-29T08:34:05.583719Z","phone":"13800001111","bio":"回归测试简介"}}
+PASS | 修改后资料可回读 | name=D回归乙公司（已改） phone=13800001111 bio=回归测试简介
+PASS | 管理员停用企业乙 | status=200 raw={"code":0,"message":"ok","data":{"disabled":true,"id":4}}
+PASS | 停用后旧会话访问被拒 | status=403 raw={"code":40301,"message":"账号已被停用，请联系管理员"}
+PASS | 停用后登录被拒 | status=403 raw={"code":40301,"message":"账号已被停用，请联系管理员"}
+PASS | 管理员恢复企业乙 | status=200 raw={"code":0,"message":"ok","data":{"disabled":false,"id":4}}
+PASS | 恢复后旧令牌仍然失效（需重新登录） | status=401 raw={"code":40102,"message":"令牌无效或已过期"}
+PASS | 恢复后重新登录成功 | status=200
+INFO | (停用/恢复重复一次，确保企业乙会话有效)
+PASS | 求职者不能发布资讯 | status=403
+PASS | 求职者不能修改招聘会 | status=403
+PASS | 求职者不能删除兼职 | status=403
+PASS | 匿名访问后台统计被拒 | status=401
+PASS | 管理员发布长文资讯 | status=201 len=1501
+PASS | 资讯详情长文完整返回 | status=200 返回长度=1501 提交长度=1501
+PASS | 资讯修改后刷新可见 | status=200 title=D回归长文测试163405-已改 cat=热点资讯
+PASS | 资讯按分类筛选 | 热点分类全部为热点=True 含修改后的资讯=True 职场分类不含它=True
+PASS | 删除资讯后详情 404 | del=200 get=404
+PASS | 招聘会非法日期被拒绝 | status=400 raw={"code":40061,"message":"eventDate 应为有效日期，格式 YYYY-MM-DD"}
+PASS | 管理员发布招聘会（过去日期） | status=201
+PASS | 招聘会按日期降序且过去场次排最后 | 顺序=2027-01-12 > 2027-01-05 > 2020-01-01 末条id=3 (新发=3)
+PASS | 招聘会包含多个城市 | 城市=北京,广州,天津
+PASS | 招聘会修改后刷新可见 | status=200 venue=会展中心B馆
+PASS | 删除招聘会后列表不再包含 | del=200
+PASS | 管理员发布兼职 | status=201
+PASS | 兼职修改后刷新可见 | status=200 salary=150元/天
+PASS | 删除兼职后列表不再包含 | del=200
+PASS | 审计日志可查询 | status=200 total=50 动作汇总=admin.user.disabledx4, admin.user.profile.readx2, admin.user.profile.updatex1, auth.deniedx9, auth.loginx6, auth.registerx1, intent.createx3, intent.statusx3, invitation.createx3, invitation.statusx3, job.createx2, job.statusx4, jobfair.createx1, jobfair.deletex1, jobfair.updatex1, news.createx1, news.deletex1, news.updatex1, parttime.createx1, parttime.deletex1, parttime.updatex1
+PASS | 推荐接口返回 topK 与模型标识 | status=200 model=hash-v1 items=3
+PASS | 空文本推荐被拒绝 | status=400
+PASS | 企业调用推荐接口被拒 | status=403
+CLEANUP_IDS e2=4 jobA=7 jobB=8 news=3 fair=3 parttime=3
+DONE
+

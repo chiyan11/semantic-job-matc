@@ -160,7 +160,7 @@ semantic-job-matc/
 | 数据库迁移工具 | `goose-db`（v3.29.0） | 执行 `server/migrations` 下的 SQL | 已安装（`%USERPROFILE%\go\bin\goose-db.exe`） |
 | Git Bash 或终端 | — | 执行脚本与命令 | 已具备 |
 | Embedding 服务（可选） | OpenAI 兼容的 `/embeddings` 接口 | 真实语义向量 | 未配置，默认使用离线占位 `hash` |
-| Docker（可选） | Docker Desktop + Compose | 容器化运行数据库与应用 | Compose 配置通过检查，本次未连接到 Docker 引擎 |
+| Docker（可选） | Docker Desktop + Compose | 容器化运行数据库与应用 | 本机已用 Docker Desktop 4.103.0 + Compose 完成独立项目空卷冷启动（db/app 双 healthy），三角色接口回归 63 项 0 失败 |
 | 开发辅助（可选） | `golangci-lint`、`air`、`swag`、`sqlc` | 代码检查、热重载、文档生成 | 已安装 |
 
 > 已有环境仍需检查迁移和配置。运行发布包不需要本地编译工具。
@@ -427,6 +427,6 @@ cd server && go build -o bin/server.exe ./cmd/server
 
 - 默认 Embedding 为离线占位，界面会显示「hash 占位联调」警告；真实模型 `Qwen3-Embedding-0.6B-q4-c25a394-256`（256 维、K=3）已完成 B 评测与 D 独立复验，语义 Recall@3/MRR@3 均为 1.00、关键词 0.25，仅限 7 条合成职位的小样本，不代表线上效果。
 - 便携版 PostgreSQL 与本地编译的 pgvector 仅在本机验证；其他机器建议使用 `pgvector/pgvector:pg16` 镜像或按官方方式安装。
-- PR #4、#7、#8、#9、#10、#11、#12、#13、#14、#15、#16、#17 已合并至 `main` `a8e82a5`（含 C 的求职偏好接口/个人表单、邀请统计与 40900 冲突刷新，及 D 的旧轮回归与交付材料）。D 最终交付 PR #19 已在 `a8e82a5` 上补齐企业人才页与收藏人才的偏好展示、邀请 409 刷新，并完成内嵌产物重建、三角色真栈验收（81 项检查、26 张截图、0 失败）与文档/PPT 更新，已合并至 `main`（`08dd3b2`）；详见 [docs/test-report.md](docs/test-report.md) 第 10 节、[docs/rehearsal-record.md](docs/rehearsal-record.md)、[docs/test-evidence.md](docs/test-evidence.md)。D 本机 Docker 冷启动仍受阻：VirtualMachinePlatform 已启用但 WSL2 未安装、daemon 管道不存在；容器证据以 CI `integration` 与 A 的候选环境记录为准（O-1）。
+- PR #4、#7、#8、#9、#10、#11、#12、#13、#14、#15、#16、#17 已合并至 `main` `a8e82a5`（含 C 的求职偏好接口/个人表单、邀请统计与 40900 冲突刷新，及 D 的旧轮回归与交付材料）。D 最终交付 PR #19 已在 `a8e82a5` 上补齐企业人才页与收藏人才的偏好展示、邀请 409 刷新，并完成内嵌产物重建、三角色真栈验收（81 项检查、26 张截图、0 失败）与文档/PPT 更新，已合并至 `main`（`08dd3b2`）；详见 [docs/test-report.md](docs/test-report.md) 第 10 节、[docs/rehearsal-record.md](docs/rehearsal-record.md)、[docs/test-evidence.md](docs/test-evidence.md)。D 本机另于 2026-12-29 通过官方渠道安装 WSL 3.0.5 与 Docker Desktop 4.103.0，在独立项目 `jobmatc-d-coldstart` 空卷执行 `docker compose up -d --build --wait`（db/app 双 healthy），`/healthz` 返回 `db=up`、首页可访问，三角色接口回归 63 项 0 失败，O-1 关闭；详见 [docs/test-report.md](docs/test-report.md) 第 10.5 节。
 - 职位管理、单位与职位详情、双向收发箱、推荐跳转与求职偏好全链路已合入。招聘会页面以城市标签展示不同城市、按日期降序并标注已结束，暂未提供按城市筛选控件（O-5）。求职偏好提供 `GET/PUT/DELETE /api/auth/me/preference`，个人中心可保存/清除，企业人才页与收藏人才仅对启用的企业展示公开偏好（城市留空显示「不限」），私有、清除或管理员访问均不显示。
 - 前端共 19 个测试文件、71 条 Vitest 用例（较上一轮新增 25 条，其中 `TalentsPage.test.tsx` 9 条、`ProfilePage.test.tsx` 7 条），覆盖公共层与全部页面；后端常规构建 34 个顶层测试、8 个含测试包全部 `ok`、0 跳过。
