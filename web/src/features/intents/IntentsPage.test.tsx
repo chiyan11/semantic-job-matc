@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { ConfigProvider } from 'antd'
+import { ConfigProvider, message } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '../../shared/api/types'
 import type { Intent } from '../../shared/api/types'
+import { ApiError } from '../../shared/api/http'
 import { IntentsPage } from './IntentsPage'
 
 const intentsApi = vi.hoisted(() => ({
@@ -72,19 +73,20 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  message.destroy()
   cleanup()
   vi.clearAllMocks()
 })
 
-function renderPage() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+function renderPage(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+  const view = render(
     <ConfigProvider locale={zhCN}>
       <QueryClientProvider client={client}>
         <IntentsPage />
       </QueryClientProvider>
     </ConfigProvider>,
   )
+  return { client, ...view }
 }
 
 describe('求职意向与招聘邀请收发箱', () => {
@@ -152,5 +154,30 @@ describe('求职意向与招聘邀请收发箱', () => {
       expect(screen.queryByRole('button', { name: label })).toBeNull()
     }
     expect(intentsApi.fetchInvitations).not.toHaveBeenCalled()
+  })
+
+  it('并发处理邀请返回 40900 后回显服务端终态，移除过期按钮并刷新统计', async () => {
+    const conflict = new ApiError('该邀请已处理，请刷新后查看', 409, 40900)
+    const invitation = intent({ id: 201, jobTitle: '数据平台工程师', company: '星河数据', status: 'pending' })
+    intentsApi.fetchInvitations
+      .mockResolvedValueOnce({ items: [invitation], total: 1 })
+      .mockResolvedValue({ items: [{ ...invitation, status: 'accepted' }], total: 1 })
+    intentsApi.setIntentStatus.mockRejectedValueOnce(conflict)
+    const { client } = renderPage()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+
+    fireEvent.click(await screen.findByRole('tab', { name: /收到的邀请/ }))
+    expect(await screen.findByText('数据平台工程师')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '拒绝邀请' }))
+
+    await waitFor(() => expect(intentsApi.setIntentStatus).toHaveBeenCalledWith('invitations', 201, 'rejected'))
+    expect(await screen.findByText(conflict.message)).toBeInTheDocument()
+    await waitFor(() => expect(intentsApi.fetchInvitations).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '拒绝邀请' })).toBeNull())
+    expect(screen.queryByRole('button', { name: '接受邀请' })).toBeNull()
+    expect(screen.getByText('已接受')).toBeInTheDocument()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['invitations'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['my-stats'] })
+    expect(intentsApi.setIntentStatus).toHaveBeenCalledTimes(1)
   })
 })

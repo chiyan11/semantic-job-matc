@@ -10,6 +10,7 @@ import {
 } from './presentation'
 import type { Intent, Role } from '../../shared/api/types'
 import { useAuth } from '../../shared/auth/AuthContext'
+import { isConflictError } from '../../shared/api/http'
 
 const { Title, Paragraph, Text } = Typography
 
@@ -59,6 +60,10 @@ export function IntentsPage() {
       message.error(err.message)
       // 409 已处理或 404 非本人：刷新当前收发箱，避免继续展示过期按钮。
       qc.invalidateQueries({ queryKey: [variables.box] })
+      if (isConflictError(err)) {
+        // 并发处理返回 40900 时同时刷新个人统计；只重查，不自动重发状态变更。
+        qc.invalidateQueries({ queryKey: ['my-stats'] })
+      }
     },
   })
 

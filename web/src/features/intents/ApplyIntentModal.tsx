@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Form, Input, Modal, message } from 'antd'
 import { createIntent } from './api'
 import type { Job } from '../../shared/api/types'
+import { isConflictError } from '../../shared/api/http'
 
 interface ApplyIntentModalProps {
   job: Pick<Job, 'id' | 'title'>
@@ -21,7 +22,14 @@ export function ApplyIntentModal({ job, onClose }: ApplyIntentModalProps) {
       qc.invalidateQueries({ queryKey: ['my-stats'] })
       onClose()
     },
-    onError: (err: Error) => message.error(err.message),
+    onError: (err: Error) => {
+      message.error(err.message)
+      if (isConflictError(err)) {
+        // 重复投递时记录已在服务端存在，重新读取列表与统计，不自动重试提交。
+        qc.invalidateQueries({ queryKey: ['intents'] })
+        qc.invalidateQueries({ queryKey: ['my-stats'] })
+      }
+    },
   })
 
   return (

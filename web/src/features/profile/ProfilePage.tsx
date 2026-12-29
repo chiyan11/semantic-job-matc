@@ -92,6 +92,23 @@ export function ProfilePage() {
     return <Alert type="warning" showIcon message="请先登录后查看个人中心。" />
   }
 
+  const stats =
+    user.role === 'employer'
+      ? [
+          { title: '已发布职位', value: statsQuery.data?.jobsPublished ?? 0 },
+          { title: '收到求职意向', value: statsQuery.data?.intentsReceived ?? 0 },
+          { title: '发出的招聘邀请', value: statsQuery.data?.invitationsSent ?? 0 },
+          { title: '我的收藏', value: statsQuery.data?.favorites ?? 0 },
+        ]
+      : [
+          { title: '已发送求职意向', value: statsQuery.data?.intentsSent ?? 0 },
+          { title: '简历文本字数', value: statsQuery.data?.resumeChars ?? 0 },
+          ...(user.role === 'seeker'
+            ? [{ title: '收到的招聘邀请', value: statsQuery.data?.invitationsReceived ?? 0 }]
+            : []),
+          { title: '我的收藏', value: statsQuery.data?.favorites ?? 0 },
+        ]
+
   const uploadProps: UploadProps = {
     accept: '.txt,.md,.pdf',
     showUploadList: false,
@@ -104,31 +121,13 @@ export function ProfilePage() {
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Row gutter={[16, 16]}>
-        <Col span={8}>
-          <Card>
-            <Statistic
-              title={user.role === 'employer' ? '已发布职位' : '已发送求职意向'}
-              value={
-                user.role === 'employer' ? (statsQuery.data?.jobsPublished ?? 0) : (statsQuery.data?.intentsSent ?? 0)
-              }
-            />
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card>
-            <Statistic
-              title={user.role === 'employer' ? '收到求职意向' : '简历文本字数'}
-              value={
-                user.role === 'employer' ? (statsQuery.data?.intentsReceived ?? 0) : (statsQuery.data?.resumeChars ?? 0)
-              }
-            />
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card>
-            <Statistic title="我的收藏" value={statsQuery.data?.favorites ?? 0} />
-          </Card>
-        </Col>
+        {stats.map((item) => (
+          <Col key={item.title} xs={24} sm={12} xl={stats.length === 4 ? 6 : 8}>
+            <Card>
+              <Statistic title={item.title} value={item.value} />
+            </Card>
+          </Col>
+        ))}
       </Row>
 
       <Card title="个人 / 企业资料" loading={profileQuery.isLoading}>
