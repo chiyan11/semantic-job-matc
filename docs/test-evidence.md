@@ -1,6 +1,6 @@
 # 系统测试证据（可复查）
 
-维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `a8e82a5` + 本分支 `feat/d-preference-display-invite-refresh`（保留 2026-12-28 `25b5148` 基线记录作对照）
+维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `a8e82a5` + PR #19（`feat/d-preference-display-invite-refresh`，已合并 `08dd3b2`）（保留 2026-12-28 `25b5148` 基线记录作对照）
 
 本文件对应待办 02「整理可复查的系统测试证据」，把环境与版本、用例与缺陷、三角色验收范围集中列在一处。详细断言与逐条结果见 [test-report.md](test-report.md)、[rehearsal-record.md](rehearsal-record.md) 与 `docs/screenshots/`（历史彩排 30 张 + `final-2026-12-29/` 最终验收 26 张）。所有账号均为开发模式演示/验收账号，未使用真实简历、密钥或口令；演示口令仅 `demo1234` 为仓库公开的演示约定。
 

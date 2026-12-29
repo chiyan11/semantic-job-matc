@@ -2,7 +2,7 @@
 
 > 版本补充见[平台验收记录](platform-acceptance.md)。当前候选版要求迁移至 00004。复现实验时按[发布说明](release.md)准备数据库。下文保留原报告基线和各成员当时的实测范围。
 
-整理：毛兆乾（D，文档与交付负责人） · 2026-12-29 · 最新代码基线：`main` `a8e82a5`（含 PR #15、#17）+ 最终交付分支 `feat/d-preference-display-invite-refresh`；2026-12-28 旧记录保留，最终验收见 [test-report.md](test-report.md) 第 10 节
+整理：毛兆乾（D，文档与交付负责人） · 2026-12-29 · 最新代码基线：`main` `a8e82a5`（含 PR #15、#17）+ 最终交付 PR #19（已合并，`08dd3b2`）；2026-12-28 旧记录保留，最终验收见 [test-report.md](test-report.md) 第 10 节
 
 本文是 D03 的交付总稿：把需求规格、设计规格、实现说明、测试结论、实际贡献与答辩材料汇总到一处，细节以各专项文档为准——平台与接口契约见 [platform.md](platform.md)，业务接口与示例见 [business.md](business.md)，真实模型评测见 [embedding-evaluation.md](embedding-evaluation.md)，发布与验收见 [release.md](release.md)，看板与答辩安排见 [team.md](team.md)，测试明细见 [test-report.md](test-report.md)，使用说明见 [README.md](../README.md)。文中命令、路径、端口均为本机实测值；未验证的项在各节显式标注，不写成已完成。
 
@@ -96,7 +96,7 @@
 | A（李响）   | 后端底座、配置与优雅停机、00001–00004 迁移与视图（00004 求职偏好）、JWT/角色/停用、限流与安全头、审计、后台管理与统计、内容接口、发布包与 Windows 启动脚本 | `server/internal/{security,middleware,service,repository}`、`server/migrations`、`docs/platform.md`、`docs/release.md`；PR #1、#6、#9 |
 | B（王浩然） | 单位公开详情、职位编辑与开闭（B01）、双向意向收发箱与处理（B02）、邀请统计；`hash`/`openai_compatible` 向量化、推荐 Top-K 与重建；真实模型评测（B04）；后端业务集成测试 | `handler/{jobs,intents}.go`、`server/internal/app/business_test.go`、`docs/business.md`、`docs/embedding-evaluation.md`、`server/eval/qwen.py`；PR #5 |
 | C（宋昊阳） | 前端工程配置与拆包、公共层（`shared/`、`app/`）、职位与单位详情、职位管理、求职/邀请收发箱、推荐页与个人中心 | `web/src/app`、`web/src/shared`、`web/src/features/{jobs,recommend,intents,profile}`、`vite.config.ts`；PR #10（已合入 `25b5148`） |
-| D（毛兆乾） | 业务页面（就业指南、招聘会与兼职、人才查询、后台管理）、企业人才页与收藏人才偏好展示、邀请 409 冲突刷新、前端交互测试、部署与 CI 文件维护、README 与交付文档、测试与冒烟、合入后全量接口回归、2026-12-29 最终交付三角色验收 | 见 3.2 与 [test-report.md](test-report.md)；PR #4、PR #7、PR #8（已合入）、PR #12/#13（旧轮回归与交付材料）、最终交付分支 PR（待合并） |
+| D（毛兆乾） | 业务页面（就业指南、招聘会与兼职、人才查询、后台管理）、企业人才页与收藏人才偏好展示、邀请 409 冲突刷新、前端交互测试、部署与 CI 文件维护、README 与交付文档、测试与冒烟、合入后全量接口回归、2026-12-29 最终交付三角色验收 | 见 3.2 与 [test-report.md](test-report.md)；PR #4、PR #7、PR #8（已合入）、PR #12/#13（旧轮回归与交付材料）、PR #19（已合并 `08dd3b2`） |
 
 ### 3.2 D 负责页面的实现要点
 
@@ -148,7 +148,7 @@
 | A（李响）   | 平台实现与发布候选包；流程文档与任务看板；Windows 一键启动与增量迁移脚本；00004 求职偏好迁移与权限框架 | PR #1（`2ec7034`）、PR #2/#3、PR #6（`feat/windows-dev-start`，`ba3aa0f`）、PR #9；PR #6 的成员归属按仓库维护记录推断，以看板为准 |
 | B（王浩然） | 单位与职位接口、双向意向与邀请、真实模型评测、业务集成测试、`docs/business.md`、`docs/embedding-evaluation.md`；PR #14 求职偏好接口 | PR #5（`2c1f8e8`，合并 `86dbb38`）、PR #14 |
 | C（宋昊阳） | 前端工程与核心页面（`jobs`、`recommend`、`intents`、`profile` 等）、按路由拆包与简历附件回填；个人偏好表单、邀请统计与 40900 冲突刷新 | PR #10（`25b5148`）、PR #15（`f71d07d`）、PR #17（合并至 `a8e82a5`） |
-| D（毛兆乾） | D01 后台编辑/账号恢复与资讯、招聘会、兼职编辑页面；人才页邀请；测试报告、实验报告与答辩材料（PR #8）；旧轮全量回归、B04 本机独立复验、内嵌前端旧产物修复、三角色走查与独立库彩排（PR #12）；系统测试证据、设计图与正式 PPT（PR #13）；2026-12-29 企业两处偏好展示、邀请 409 刷新、内嵌重建、独立空库 81 项最终验收、文档与 PPT 更新 | PR #4（`6d92efa`，合并 `73d9818`）、PR #7（`d05d6eb`，合并 `4d5661f`）、PR #8（`594e7e2`）、PR #12（`f88a732`）、PR #13（`002d39e`）、最终交付分支 PR（待合并） |
+| D（毛兆乾） | D01 后台编辑/账号恢复与资讯、招聘会、兼职编辑页面；人才页邀请；测试报告、实验报告与答辩材料（PR #8）；旧轮全量回归、B04 本机独立复验、内嵌前端旧产物修复、三角色走查与独立库彩排（PR #12）；系统测试证据、设计图与正式 PPT（PR #13）；2026-12-29 企业两处偏好展示、邀请 409 刷新、内嵌重建、独立空库 81 项最终验收、文档与 PPT 更新 | PR #4（`6d92efa`，合并 `73d9818`）、PR #7（`d05d6eb`，合并 `4d5661f`）、PR #8（`594e7e2`）、PR #12（`f88a732`）、PR #13（`002d39e`）、PR #19（合并 `08dd3b2`） |
 
 > 说明：Git 历史中的提交者昵称不直接对应真实姓名，上表按分支名称、任务编号与 PR 标题归属；未记入的工作（会议、出勤、工时）不在本表推断。
 
