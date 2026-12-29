@@ -1,8 +1,8 @@
 # 测试报告
 
-> 2026-12-29 最终交付验收（偏好展示、邀请冲突刷新、三角色 81 项检查与 26 张截图）见第 10 节。2026-12-28 平台补测见[候选版验收记录](platform-acceptance.md)。该记录补充 O-1 的 Compose 验证、O-2 的独立模型复核和 O-3 的部分浏览器路径。
+> 2026-12-29 最终交付验收（偏好展示、邀请冲突刷新、三角色 81 项检查与 26 张截图）见第 10 节。2026-12-28 平台补测见[候选版验收记录](platform-acceptance.md)。该记录补充 O-2 的独立模型复核和 O-3 的部分浏览器路径；O-1 已由第 10.5 节 D 本机 Docker 空卷冷启动关闭。
 
-维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `a8e82a5`（含 PR #15、#17）+ 最终交付 PR #19（`feat/d-preference-display-invite-refresh`，已合并 `08dd3b2`）；第 2–6、9 节保留 2026-12-28 基线 `25b5148` 的实测记录，第 10 节为最终交付版本复测
+维护人：毛兆乾（D） · 2026-12-29 · 最新代码基线：`main` `1565ae5`（含 PR #19 `08dd3b2`、PR #20 `1565ae5` 与 Docker 本机冷启动验收）；第 2–6、9 节保留 2026-12-28 基线 `25b5148` 的实测记录，第 10 节为最终交付版本复测与 Docker 冷启动验收
 
 本报告只记录本机实际执行过的检查与结果；未执行的项在「未验证项与风险」中单独列出，不视为通过。后端检查、接口冒烟与合入后全量回归由 D 在 Windows 本机复跑；成员 B 的评测与接口测试见 [embedding-evaluation.md](embedding-evaluation.md) 与 [business.md](business.md)；成员 C 的前端与无头 Chrome 记录见 [team.md](team.md)；成员 A 的候选版验收见 [platform-acceptance.md](platform-acceptance.md)。
 
@@ -19,7 +19,7 @@
 | Lint          | golangci-lint v2.16.0                                                                                            |
 | 数据库        | 开发库 `jobmatc`（三演示账号 + 种子数据）、测试库 `jobmatc_test`（仅测试使用）与最终验收空库 `jobmatc_d_accept4`，均已迁移到版本 4（12 张表）  |
 | 浏览器自动化  | D 本机使用 playwright-core + Microsoft Edge 无头模式；页面层另有 Vitest 交互测试、成员 C 的无头 Chrome 记录；接口层为本报告第 5、10 节的回归脚本 |
-| Docker 引擎   | 本机不可用：客户端 29.10.2 已安装，但 `//./pipe/docker_engine` 不存在；VirtualMachinePlatform InstallState=1，`wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，需装 WSL2 后补做，见 O-1 |
+| Docker 引擎   | 本机可用（2026-12-29）：官方 WSL 3.0.5 + Docker Desktop 4.103.0，Docker Engine 29.10.2、Compose v5.8.1；独立项目空卷冷启动 db/app 双 healthy，见第 10.5 节 |
 
 复现检查命令（PowerShell）：
 
@@ -215,13 +215,13 @@ npm run build
 | #17（邀请统计与 40900 冲突刷新，C） | `feat/c-profile-invite-stats-conflicts` | 已合并（`a8e82a5`）；最终交付分支基于 `a8e82a5` |
 | 最终交付 PR（D，偏好展示 + 邀请冲突刷新 + 最终验收） | `feat/d-preference-display-invite-refresh` | **已合并（PR #19，合并提交 `08dd3b2`）**；backend、frontend、integration 三项 CI 均 success；本报告第 10 节 |
 
-> `integration` job 在 GitHub 托管 runner 上以 Docker 引擎执行了 `docker compose up --build --wait` 并校验健康接口与首页，属于容器冷启动的 CI 证据；A 另在候选环境完成独立项目空卷冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)）。D 本机仍没有 Docker 引擎（见 O-1）。
+> `integration` job 在 GitHub 托管 runner 上以 Docker 引擎执行了 `docker compose up --build --wait` 并校验健康接口与首页，属于容器冷启动的 CI 证据；A 另在候选环境完成独立项目空卷冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)）；D 本机于 2026-12-29 完成独立项目空卷冷启动与 63 项三角色接口回归（见第 10.5 节），O-1 已关闭。
 
 ## 8. 未验证项与风险
 
 | 编号 | 项                                                    | 现状                                                                                                                                                                                                                                                                                                  | 影响 / 下一步                                                                                          |
 | ---- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| O-1  | D02 Docker Compose 本机冷启动与三角色浏览器回归       | 本机已安装 Docker 客户端 29.10.2，但 daemon 管道 `//./pipe/docker_engine` 不存在；`VirtualMachinePlatform` InstallState=1（已启用），`wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，需先安装 WSL2 才能启动 Docker 引擎。A 已在候选环境完成 Compose 独立项目空卷冷启动与三角色冒烟，CI `integration` 通过；D 尚未在本机复跑（2026-12-29 复核仍受阻） | 系统安装 WSL2 后由 D 启动 Docker 引擎，按 [release.md](release.md) 执行冷启动并补三角色实操记录交 A 验收 |
+| O-1  | D02 Docker Compose 本机冷启动与三角色回归       | **已关闭（2026-12-29）**：安装 WSL 3.0.5 与 Docker Desktop 4.103.0 后，在独立项目 `jobmatc-d-coldstart` 空卷执行 `docker compose up -d --build --wait`，db/app 双 healthy；`/healthz` 返回 db=up，首页与 Swagger 200；三角色接口回归 63 项全部 PASS、0 失败。详见第 10.5 节 | 已交 A 验收；后续环境变更按 [release.md](release.md) 复跑 |
 | O-2  | B04 真实模型独立复验（要求 6）                        | **已关闭（D 独立复验完成）**：D 在本机搭建 Python 3.11.9 + onnxruntime 1.20.1 + tokenizers 0.21.4 环境，校验模型与分词器 SHA-256 后运行适配器，两轮 `TestQwenEvaluation`/`TestMetrics` 均 PASS（未跳过），语义 Recall@3/MRR@3=1.00、关键词 0.25，排名与 B/A 记录一致；详见第 6 节 | 答辩可用 D 本机记录（`b04-run1.txt`、`b04-run2.txt`）；仍不得把 `hash` 联调结果说成语义效果                                        |
 | O-3  | 完整浏览器端到端回归                                  | 已由 D 补充：playwright-core 驱动本机 Edge 无头模式完成开发库只读走查 19 步（57 s）、独立空库完整流程彩排 30 步（78 s、30 张截图），以及 2026-12-29 最终验收 26 步 81 项检查（26 张截图、0 失败），console error 0、未预期失败响应 0；见 [rehearsal-record.md](rehearsal-record.md)、第 10 节与 `docs/screenshots/final-2026-12-29/` | 答辩前现场人工口头讲解仍需四位成员实际彩排一次                                                        |
 | O-4  | C 负责的职位管理、意向/邀请收发箱、单位与职位详情页面 | 已随 PR #10 合入（`25b5148`）；D 已完成页面层回归：职位详情、单位主页、职位管理（6 条职位且索引就绪）、收发箱（申请/邀请发送、接受、撤回入口与状态展示、双栏计数）、切换账号无残留，并留存截图                                                                                              | 页面走查已完成；无遗留                                                                                 |
@@ -313,15 +313,18 @@ npm run build
 - 截图：`docs/screenshots/final-2026-12-29/` 共 **26 张**，按 `a1–a9`（偏好四态与两处展示）、`b1–b4`（重复邀请冲突、附言保留、邀请记录与禁用态）、`c0–c12`（三角色流程、关闭职位历史、推荐 hash 与详情、内容 CRUD、审计）编号。
 - 脚本执行期间的兼容性修正：Ant Design Tabs 隐藏面板仍保留 DOM，条目选择器改为 `.ant-tabs-tabpane-active .ant-list-item`；偏好保存按钮采用精确匹配避免命中「清除已保存偏好」；409 冲突的网络错误日志按预期单列统计。均仅为测试脚本调整，不改产品断言。
 
-### 10.5 Docker 冷启动复核（O-1，仍受阻）
+### 10.5 Docker 本机冷启动验收（O-1，已关闭）
 
-- `docker version` 可显示客户端 29.10.2，但连接 `//./pipe/docker_engine` 失败，说明本机 Docker daemon 未运行。
-- `Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform` 显示 `InstallState=1`（已启用）；但 `wsl --status` 提示未安装适用于 Linux 的 Windows 子系统。因此本机缺 WSL2，Docker Desktop Linux 引擎无法启动，O-1 仍为受阻状态，**不计为通过**。
-- 当前容器冷启动证据：CI `integration`（`docker compose up --build --wait` 校验健康与首页）与 A 的候选环境独立空卷冷启动记录（[platform-acceptance.md](platform-acceptance.md)）。
+- 环境：Windows 11 x64（26300.10251）；通过官方渠道安装 WSL 3.0.5（官方 MSIX bundle，SHA-256 `98cb1219…93a5` 校验一致）与 Docker Desktop 4.103.0（官方安装包，SHA-256 `f4466956…9f81a` 校验一致）；Docker Engine 29.10.2、Compose v5.8.1。`VirtualMachinePlatform` 与 `Microsoft-Windows-Subsystem-Linux` 已启用，系统重启后 WSL2 与 Docker 引擎正常启动。
+- 独立空卷冷启动：`docker compose -p jobmatc-d-coldstart up -d --build --wait` 构建并启动成功；随后 `down -v` 清空数据卷再 `up -d --wait`，12 s 内 `db`（pgvector/pgvector:pg16）与 `app` 均 healthy。宿主端口设 `POSTGRES_HOST_PORT=45432`、`SERVER_PORT=48082`，未占用 5432/18080；`SEED_DEMO=true`、`EMBEDDING_PROVIDER=hash`、`EMBEDDING_MODEL=hash-v1`。
+- 启动日志：goose 依次执行 `00001_init.sql` 至 `00004_seeker_preferences.sql`，输出 `successfully migrated database to version: 4`，并生成 6 条职位向量。`/healthz` 返回 `{"code":0,"message":"ok","data":{"db":"up","embedding":"hash-v1","embeddingDim":256,"status":"ok",...}}`；首页 HTTP 200（含 `id="root"`，标题 `semantic-job-matc · 语义职位推荐`）；`/swagger/index.html` HTTP 200。
+- 三角色接口回归：在空卷新库执行 `run-docker.ps1`（由 `run.ps1` 仅改基址为 `http://127.0.0.1:48082`），**63 项检查全部 PASS、0 失败**（原始输出见 [docker-coldstart-results.txt](docker-coldstart-results.txt)）。覆盖三个演示账号登录；注册企业乙并发布职位；邀请与申请全状态流转及越权/跨企业隔离（403/404/409）；关闭职位不出现在推荐；管理员编辑资料/停用恢复与旧令牌失效；资讯/招聘会/兼职 CRUD 与非法日期校验；审计日志；hash-v1 推荐模型标识及空文本 400、企业 403。
+- 环境说明：本机 Docker Hub DNS 不可直连，构建前经镜像源 `docker.1panel.live` 预拉 `pgvector/pgvector:pg16`、`node:22-alpine`、`golang:1.27.5-alpine`、`alpine:3.20` 并按官方名 tag；`proxy.golang.org` 本机拒连，构建时临时设置 `GOPROXY=https://goproxy.cn,direct`，仓库 `Dockerfile` 未改动。上述仅为本机环境绕过，不改变镜像内容与断言。
+- 结论：O-1 关闭；容器冷启动现由 D 本机空卷实测、A 候选环境记录与 CI `integration` 三方共同证明。
 
 ### 10.6 最终验收结论
 
-- 2026-12-29 最终交付版本在独立空库真栈上 81 项检查全部通过、26 张截图留存、未预期 console/page error 与失败响应均为 0；新发现产品缺陷 0 条。
+- 2026-12-29 最终交付版本在独立空库真栈上 81 项检查全部通过、26 张截图留存、未预期 console/page error 与失败响应均为 0；本机 Docker 空卷冷启动另完成 63 项三角色接口回归、0 失败；新发现产品缺陷 0 条。
 - **O-7（B03 求职偏好）关闭**：四态与两处企业展示、管理员/停用不可见、清除保留条目与收藏均已实测通过。
-- **O-1 保留**：本机 WSL2 未安装、Docker daemon 不可用，容器冷启动仍由 A 候选环境与 CI 证明。
+- **O-1（D02 Docker 本机冷启动）关闭**：官方 WSL 3.0.5 + Docker Desktop 4.103.0 下独立项目空卷启动 db/app 双 healthy，`/healthz` db=up、首页与 Swagger 200，三角色接口回归 63 项 0 失败。
 - 仍需人工完成：正式答辩前四位成员按 [report.md](report.md) 6.3 与 [rehearsal-record.md](rehearsal-record.md) 组织一次现场口头彩排。

@@ -45,7 +45,7 @@
 | 数据一致性 | 只新增迁移不修改历史迁移；测试库 `jobmatc_test` 与开发库 `jobmatc` 分离；修改职位与旧向量失效同事务                                            | 已实现（00001–00004）；迁移由 A 维护                                                                 |
 | 可维护性   | 模块化单体，前后端分离目录；TYPE/接口类型集中定义                                                                                              | 见 [platform.md](platform.md)「模块关系与部署」                                                      |
 | 性能与体验 | 首屏可用、列表刷新及时；构建产物大小可接受                                                                                                     | C03 按路由拆包后主脚本 433.88 kB（gzip 141.55 kB），无 >500 kB 警告                                  |
-| 可移植性   | Windows 本机可一键启动；容器化与 CI 可复现                                                                                                     | `一键启动.cmd`、`Dockerfile`、`docker-compose.yml`、CI 三 job；Compose 已由 A 在候选环境冷启动，D 本机 Docker Desktop 因系统虚拟化功能未启用未装成（O-1） |
+| 可移植性   | Windows 本机可一键启动；容器化与 CI 可复现                                                                                                     | `一键启动.cmd`、`Dockerfile`、`docker-compose.yml`、CI 三 job；Compose 已由 A 候选环境与 D 本机独立项目空卷冷启动（db/app 双 healthy，63 项接口回归 0 失败，O-1 关闭）及 CI `integration` 验证 |
 
 ## 2. 设计规格
 
@@ -121,7 +121,7 @@
 
 ### 3.4 部署与工程配套
 
-- `Dockerfile` 多阶段构建（Node 构建前端 → Go 编译内嵌 → 运行镜像）；`docker-compose.yml` 定义 `db`（`pgvector/pgvector:pg16`）与应用服务，启动时先迁移；A 已在候选环境完成独立项目空卷 `docker compose up --build --wait` 冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)），CI `integration` 通过；D 本机已按最新源码重建 `server/internal/webui/dist` 并编译 `server-d.exe`，独立空库真栈验收全部通过；D 本机 Docker 客户端 29.10.2 存在，但 daemon 管道缺失、VirtualMachinePlatform 已启用而 WSL2 未安装，冷启动仍受阻（O-1）。
+- `Dockerfile` 多阶段构建（Node 构建前端 → Go 编译内嵌 → 运行镜像）；`docker-compose.yml` 定义 `db`（`pgvector/pgvector:pg16`）与应用服务，启动时先迁移；A 已在候选环境完成独立项目空卷 `docker compose up --build --wait` 冷启动与三角色冒烟（见 [platform-acceptance.md](platform-acceptance.md)），CI `integration` 通过；D 本机已按最新源码重建 `server/internal/webui/dist` 并编译 `server-d.exe`，独立空库真栈验收全部通过；D 本机 2026-12-29 通过官方渠道安装 WSL 3.0.5 与 Docker Desktop 4.103.0，在独立项目 `jobmatc-d-coldstart` 空卷执行 `docker compose up -d --build --wait`，db/app 双 healthy、`/healthz` db=up、首页与 Swagger 200，三角色接口回归 63 项 0 失败（O-1 关闭）。
 - `.github/workflows/ci.yml`：`backend`（服务容器 pgvector、goose-db 迁移、`go vet`、`go test -race`、golangci-lint v2.16.0）、`frontend`（Node 22：`npm ci`、lint、test、build）、`integration`（`docker compose up --build --wait` 后校验 `/healthz` 与首页）。
 - `scripts/`：`db-start.sh`、`db-stop.sh`、`migrate.sh`、`build-web.sh` 为 Bash 脚本（Git Bash 运行）；`start-dev.ps1`、`release.ps1` 与根目录 `一键启动.cmd` 面向 Windows 自带 PowerShell；`goose` 命令统一以 `goose-db` 命名以避免与本机同名 AI 工具混淆。
 
@@ -134,7 +134,7 @@
 | CI（PR #4、#7、#8、#9、#10、#12、#15、#17）                                     | 历史 PR 已合入；最终交付分支的 CI 结果见 PR 与 [test-report.md](test-report.md) 第 7 节                                    |
 | 最终交付真栈验收（2026-12-29，`main` `a8e82a5` + 本分支，独立库 `jobmatc_d_accept4`，18085） | 26 步 / 81 项检查全部通过、26 张截图、0 失败；未预期 console/page error 0、失败响应 0；新发现产品缺陷 0                  |
 | 旧轮接口回归（2026-12-28，`main` `25b5148`，开发库 `jobmatc`）                    | 60 项检查全部符合预期（含 3 条脚本数据修正后重测），数据已清理回种子状态（历史记录）                                      |
-| D02 本机 Docker 冷启动                                                           | 未执行（客户端 29.10.2 有但 daemon 管道缺失；VirtualMachinePlatform=1 而 WSL2 未安装）；A 候选环境 Compose 冷启动与 CI `integration` 通过 |
+| D02 本机 Docker 冷启动                                                           | **已通过（2026-12-29）**：WSL 3.0.5 + Docker Desktop 4.103.0 下独立项目空卷 `docker compose up -d --build --wait`，db/app 双 healthy；`/healthz` db=up、首页与 Swagger 200；三角色接口回归 63 项 0 失败（O-1 关闭） |
 | B04 独立复验（真实模型）                                                         | **D 本机独立复验通过**：两轮 `TestQwenEvaluation`/`TestMetrics` PASS，语义 Recall@3/MRR@3=1.00、关键词 0.25，排名与 B/A 一致 |
 | 浏览器端到端回归（页面三角色）                                                   | **D 已完成**：旧轮 Edge 无头 19 步 + 30 步彩排；2026-12-29 最终验收 26 步/81 检查/26 张截图（偏好四态、邀请 409、三角色全流程），见 [rehearsal-record.md](rehearsal-record.md) |
 | 系统测试证据与设计图                                                             | 已产出 [test-evidence.md](test-evidence.md)（检查汇总、缺陷 E-1~E-6、三角色验收路径、证据索引）与 [design-diagrams.md](design-diagrams.md)（用例图、类图、包图、组件图、部署图、协作图、4 张序列图） |
@@ -182,8 +182,8 @@ D 主讲业务页面（就业指南、招聘会与兼职、人才查询、企业
 | 8   | 业务页面（D）           | 后台编辑与账号恢复；资讯长文与分类；招聘会日期校验与「已结束」；人才邀请与 40900 冲突；人才页/收藏人才两处偏好展示 | `/admin`、`/news`、`/job-fairs`、`/talents`、`/profile` 截图 |
 | 9   | 测试与质量（D）         | 后端 34 个顶层测试与 8 包通过、前端 19 文件 71 条、最终验收 81 项检查/26 张截图、CI 三 job | [test-report.md](test-report.md) 第 10 节              |
 | 10  | 部署与复现（D）         | 本机便携 PG + 一键启动；Compose（A 候选环境冷启动）与 CI；演示账号                 | [release.md](release.md)、[platform-acceptance.md](platform-acceptance.md) |
-| 11  | 已知限制与风险          | Docker 本机冷启动仍受阻（WSL2 未装/daemon 缺失）；B04 已独立复验；O-7 偏好已关闭；招聘会无城市筛选 | [test-report.md](test-report.md) 第 10 节                |
-| 12  | 总结与分工致谢          | 各成员贡献与下一步（现场彩排、WSL2、O-5 按需补充）                                   | 贡献表                                                  |
+| 11  | 已知限制与风险          | Docker 本机冷启动已通过（O-1 关闭）；B04 已独立复验；O-7 偏好已关闭；招聘会无城市筛选（O-5） | [test-report.md](test-report.md) 第 10 节                |
+| 12  | 总结与分工致谢          | 各成员贡献与下一步（现场彩排、O-5 按需补充）                                           | 贡献表                                                  |
 
 > 说明：正式幻灯片已按本大纲制作并随仓库提交：[docs/slides/答辩演示.pptx](slides/答辩演示.pptx)（12 页、16:9，含 `docs/screenshots/` 实机截图与 B04 复验数据）；如需在线版可将同一内容导入飞书幻灯片。演示前请按 [rehearsal-record.md](rehearsal-record.md) 组织四位成员现场口头彩排一次。
 
@@ -196,7 +196,7 @@ D 主讲业务页面（就业指南、招聘会与兼职、人才查询、企业
 5. 退出，用求职者 `seeker@demo.local` 登录：在个人中心保存求职偏好（目标职位、期望城市留空保存），展示「仅自己可见 / 向认证企业公开」提示；随后退出。
 6. 用 `employer@demo.local` 登录：人才查询页展示公开求职偏好（城市留空显示「不限」），在「收藏的人才」再次展示；用同一开放职位向同一人才发送附言邀请，若已存在则展示 40900 冲突 toast、弹窗与附言保留、统计刷新且不自动重发；展示无开放职位时「发送邀请」禁用；管理员与求职者调用邀请接口均为 403，两家企业互不能使用对方职位。
 7. 如需回到求职者侧：清除已保存偏好，确认企业两处立即隐藏；展示投递申请与接受/拒绝邀请等状态；进入语义推荐说明 `hash-v1` 占位警告、结果按分数降序并可跳转详情。
-8. 最后说明限制：本机 Docker 客户端存在但 daemon 管道缺失、WSL2 未安装，冷启动仍受阻（O-1），容器证据由 A 候选环境冷启动与 CI `integration` 提供；默认 `hash` 推荐不作为语义效果，真实模型结果以 D 本机独立复验的 B04 记录为准（语义 Recall@3/MRR@3=1.00、关键词 0.25，7 条合成职位小样本）；O-7 求职偏好已关闭，招聘会页面未提供城市筛选（O-5）；最终交付已通过独立空库 81 项检查与 26 张截图验收，但四位成员现场口头彩排仍待答辩前完成。
+8. 最后说明限制：D 本机 Docker 空卷冷启动已于 2026-12-29 通过（db/app 双 healthy、三角色接口回归 63 项 0 失败，O-1 关闭），容器证据由 D 本机实测、A 候选环境冷启动与 CI `integration` 共同提供；默认 `hash` 推荐不作为语义效果，真实模型结果以 D 本机独立复验的 B04 记录为准（语义 Recall@3/MRR@3=1.00、关键词 0.25，7 条合成职位小样本）；O-7 求职偏好已关闭，招聘会页面未提供城市筛选（O-5）；最终交付已通过独立空库 81 项检查与 26 张截图验收，但四位成员现场口头彩排仍待答辩前完成。
 9. （备用）如需展示真实模型：在仓库外单独终端用 Python 3.11 启动 `server/eval/qwen.py <模型目录>` 至 Ready，在 `jobmatc_test` 上执行 `go test -tags=evaluation ./internal/app -run 'TestQwenEvaluation|TestMetrics' -count=1 -v`；正式演示环境仍使用 `hash-v1` 默认配置，不改开发库。
 
 ## 7. 可复现样例
@@ -263,9 +263,9 @@ Invoke-WebRequest -Uri "$base/jobs/6/invitations" -Method Post -ContentType "app
 | 业务页面（后台管理、就业指南、招聘会与兼职、人才查询与邀请、偏好展示） | `web/src/features/{admin,news,job-fairs,talents,profile}`；`talents/TalentPreferenceDisplay.tsx` | D01、PR #7 已合入；偏好展示与邀请 409 刷新随最终交付分支提交 |
 | 前端交互测试                                                 | 全仓 19 文件 71 条（`TalentsPage.test.tsx` 9 条、`ProfilePage.test.tsx` 7 条）            | 已随最终交付分支提交并通过                  |
 | 最终验收脚本与证据                                           | `docs/final-acceptance.js`、`docs/final-acceptance-report.json`、`docs/screenshots/final-2026-12-29/` | 26 步 81 项检查全通过、26 张截图；独立空库 `jobmatc_d_accept4` |
-| 测试报告                                                     | [docs/test-report.md](test-report.md)                                                   | 已更新：新增第 10 节最终验收、O-7 关闭、O-1 受阻原因复核、测试数 34/71/81 |
+| 测试报告                                                     | [docs/test-report.md](test-report.md)                                                   | 已更新：新增第 10 节最终验收、O-7 与 O-1 关闭、本机 Docker 空卷冷启动 63 项接口回归 0 失败、测试数 34/71/81 |
 | 系统测试证据与彩排记录                                       | [docs/test-evidence.md](test-evidence.md)、[docs/rehearsal-record.md](rehearsal-record.md) | 已更新：检查汇总、缺陷 E-1~E-6、最终验收记录与证据索引 |
 | 设计图汇总                                                   | [docs/design-diagrams.md](design-diagrams.md)                                            | 已产出：用例图、类图、包图、组件图、部署图、协作图、4 张序列图与代码对照表 |
 | 实验报告与答辩材料                                           | 本文、[docs/slides/答辩演示.pptx](slides/答辩演示.pptx)                                  | 已更新最新基线、偏好展示/冲突刷新、测试摘要、PPT 第 3/5/6/7/8/9/10/11/12 页与三张实机截图 |
-| 部署与 CI 文件                                               | `Dockerfile`、`docker-compose.yml`、`.github/workflows/ci.yml`、`scripts/`              | 已存在；Compose 由 A 候选环境冷启动与 CI 验证；本机 WSL2 未安装仍受阻（O-1） |
-| 开放项                                                       | 现场四人口头彩排；D02 本机 Docker 冷启动（O-1）；O-5 城市筛选按需补充                     | 见 [test-report.md](test-report.md) 第 8、10 节；O-7 已关闭 |
+| 部署与 CI 文件                                               | `Dockerfile`、`docker-compose.yml`、`.github/workflows/ci.yml`、`scripts/`              | 已存在；Compose 由 A 候选环境、D 本机空卷冷启动（2026-12-29，63 项接口回归 0 失败）与 CI 验证 |
+| 开放项                                                       | 现场四人口头彩排；O-5 城市筛选按需补充（O-1 已于 2026-12-29 关闭）                     | 见 [test-report.md](test-report.md) 第 8、10 节；O-7、O-1 已关闭 |

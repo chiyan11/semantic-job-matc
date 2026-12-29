@@ -37,8 +37,8 @@
 | C01 · P0 | C | PR #15、#17 均已合入；最终页面验收已通过 | 职位详情与单位页、企业职位管理、双向收发箱及操作权限已随 PR #10 合入；个人中心求职偏好表单已随 PR #15 合入。PR #17 新增求职者“收到的招聘邀请”、企业“发出的招聘邀请”，保留原有统计；重复投递与并发处理 40900 后提示并刷新对应列表和个人统计，保留表单或终态、不自动重发（`20002e2`、`c6bd9cf`）。最终交付由 D 补齐两处企业偏好展示并完成 81 项真栈验收（[test-report.md](test-report.md) 第 10 节）。 |
 | C02 · P0 | C | 已随 PR #10 合入 | 推荐卡片可定位职位，可选用本人简历；hash-v1 明确显示占位联调警告，真实模型不显示该警告。发布与编辑按 indexed 状态提示索引结果，不承诺必然成功。见 `recommend/RecommendPage.test.tsx` 与 C 本地验证记录 |
 | D01 · P0 | D | 已合入 | PR #4 后台编辑及账号恢复、PR #7 人才邀请。浏览器已验证企业选择职位并成功发送邀请 |
-| D02 · P1 | D，A 验收 | 最终交付真栈验收完成；Docker 本机冷启动仍受阻 | A 环境 Compose 冷启动通过；D 于 2026-12-29 在独立空库 `jobmatc_d_accept4` 完成 26 步/81 项检查/26 张截图真栈验收（偏好四态、邀请冲突、三角色、内容 CRUD、推荐 hash、审计），0 失败，见 [test-report.md](test-report.md) 第 10 节。本机 Docker 客户端存在但 WSL2 未安装、daemon 管道缺失，冷启动仍待补做（O-1） |
-| D03 · P1 | D，全员供稿 | 定稿文档与正式 PPT 已按 2026-12-29 最终验收更新 | [实验报告](report.md)、[测试报告](test-report.md)、[设计图汇总](design-diagrams.md)、[证据索引](test-evidence.md)、[彩排记录](rehearsal-record.md)、[正式答辩 PPT](slides/答辩演示.pptx)；PPT 已更新偏好展示/409 刷新/最新测试数与三张验收截图；四位成员现场口头彩排仍待组织 |
+| D02 · P1 | D，A 验收 | 已完成（O-1 关闭） | A 环境 Compose 冷启动通过；D 于 2026-12-29 在独立空库 `jobmatc_d_accept4` 完成 26 步/81 项检查/26 张截图真栈验收（偏好四态、邀请冲突、三角色、内容 CRUD、推荐 hash、审计），0 失败，见 [test-report.md](test-report.md) 第 10 节；同日在 WSL 3.0.5 + Docker Desktop 4.103.0 下用独立项目 `jobmatc-d-coldstart` 空卷完成 `docker compose up -d --build --wait`（db/app 双 healthy），三角色接口回归 63 项 0 失败，见第 10.5 节 |
+| D03 · P1 | D，全员供稿 | 定稿文档与正式 PPT 已按 2026-12-29 最终验收更新 | [实验报告](report.md)、[测试报告](test-report.md)、[设计图汇总](design-diagrams.md)、[证据索引](test-evidence.md)、[彩排记录](rehearsal-record.md)、[正式答辩 PPT](slides/答辩演示.pptx)；PPT 已更新偏好展示/409 刷新/最新测试数、Docker 冷启动 O-1 关闭与三张验收截图；四位成员现场口头彩排仍待组织 |
 | C03 · P2 | C | 已随 PR #10 合入 | Vite 按路由拆包并拆分 React、数据层 vendor，主脚本由约 1.29 MB 降至 433.88 kB（gzip 141.55 kB），消除超过 500 kB 的构建提示；简历附件解析成功后立即回填并刷新资料与统计，明确提示已保存。见 `vite.config.ts`、`profile/ProfilePage.test.tsx` 与 C 本地验证记录 |
 
 ## 跨端交接与逻辑改进
@@ -120,8 +120,15 @@
 - 自动化：前端 `npm run lint` 0、Vitest **19 文件 71 条全过**（`TalentsPage.test.tsx` 9 条、`ProfilePage.test.tsx` 7 条）、`npm run build` 通过；按最新源码重建 `server/internal/webui/dist` 并编译 `server/bin/server-d.exe`。后端 `go vet` 0、`go test -count=1 ./...` 8 包 `ok`、34 个顶层测试 PASS / 0 SKIP、59 条 PASS 记录、`golangci-lint` 0 issues。
 - 真栈验收：独立空库 `jobmatc_d_accept4`（11 组迁移至版本 4、seed 三账号）在 `127.0.0.1:18085`（hash-v1）运行 `docs/final-acceptance.js`，**26 步、81 项检查、0 失败、26 张截图**（`docs/screenshots/final-2026-12-29/`），未预期 console/page error 0、失败响应 0；覆盖偏好四态与两处展示、40900 冲突刷新与不重发、两家企业隔离、双向状态流转与统计、关闭职位历史、推荐排序/关键词/语义条数/关闭职位排除、管理员停用恢复令牌失效、内容 CRUD、审计动作。报告见 `docs/final-acceptance-report.json` 与 [test-report.md](test-report.md) 第 10 节，脚本化彩排记录见 [rehearsal-record.md](rehearsal-record.md) 末节。
 - 文档与 PPT：更新 `README.md`、`docs/report.md`、`docs/test-report.md`、`docs/test-evidence.md`、`docs/rehearsal-record.md`、`docs/team.md` 与 `docs/slides/答辩演示.pptx`（第 3/5/6/8/9/10/11/12 页文案、第 7/8/9 页替换 2026-12-29 验收截图）。
-- Docker：`docker version` 客户端 29.10.2 存在，但 `//./pipe/docker_engine` 不存在；`VirtualMachinePlatform` InstallState=1，但 `wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，O-1 仍受阻，未计为通过。
-- 未完成/待人工：四位成员现场口头彩排尚未组织，正式答辩前完成；O-7 已关闭，O-1 保留，O-5（城市筛选）按需补充。
+- Docker：`docker version` 客户端 29.10.2 存在，但 `//./pipe/docker_engine` 不存在；`VirtualMachinePlatform` InstallState=1，但 `wsl --status` 提示未安装适用于 Linux 的 Windows 子系统，O-1 当时仍受阻，未计为通过（当日后续已由下方 Docker 冷启动验收记录关闭）。
+- 未完成/待人工：四位成员现场口头彩排尚未组织，正式答辩前完成；O-7 已关闭，O-1 当时保留（当日后续已由下方 Docker 冷启动验收记录关闭），O-5（城市筛选）按需补充。
+
+### D Docker 本机冷启动验收 · 2026-12-29（O-1 关闭）
+
+- 通过官方渠道安装 WSL 3.0.5 与 Docker Desktop 4.103.0（安装包 SHA-256 校验一致），系统重启后 Docker 引擎可用；独立项目 `jobmatc-d-coldstart`、独立空卷，宿主端口 `45432/48082`（避开本机 5432/18080），`SEED_DEMO=true`、`hash-v1`。
+- `docker compose -p jobmatc-d-coldstart up -d --build --wait` 构建并启动成功；`down -v` 清空数据卷后 `up -d --wait` 12 s 内 db/app 双 healthy；goose 迁移至版本 4 并生成 6 条职位向量，`/healthz` 返回 `db=up`、`/swagger/index.html` 200。
+- 三角色接口回归 63 项全部 PASS、0 失败（原始输出 [docker-coldstart-results.txt](docker-coldstart-results.txt)）；**O-1 关闭**，容器冷启动由 D 本机空卷实测、A 候选环境记录与 CI `integration` 三方共同证明。详见 [test-report.md](test-report.md) 第 10.5 节。
+- 仍待人工：四位成员现场口头彩排（正式答辩前）；O-5 招聘会城市筛选按需补充。
 
 ## 平台周报 · 2026-12-29
 
@@ -155,6 +162,6 @@
 | 1 | 李响（A） | 指导书对应关系、组件与表关系、登录权限、后台变更和审计、启动与回滚 | 为什么使用单体与 pgvector，停用后如何防止旧会话恢复 |
 | 2 | 王浩然（B） | 发布职位、推荐请求与同模型过滤、异词对照和评测记录、双向意向 | 为什么 hash 无法证明语义效果，索引缺失怎么办 |
 | 3 | 宋昊阳（C） | 求职者维护资料、关键词和推荐查询、职位详情、意向处理与切换账号 | 如何避免跨账号读取旧数据，路由与服务端权限怎样配合 |
-| 4 | 毛兆乾（D） | 资讯、招聘会、兼职、后台编辑、求职偏好展示、邀请冲突刷新、三角色回归、部署与已知限制 | 哪些路径实际测过，哪些仍待验证（O-1/O-5），如何复现 |
+| 4 | 毛兆乾（D） | 资讯、招聘会、兼职、后台编辑、求职偏好展示、邀请冲突刷新、三角色回归、Docker 冷启动、部署与已知限制 | 哪些路径实际测过，哪些仍待验证（O-5），如何复现 |
 
 建议第一次彩排对照基本要求逐条确认，第二次在独立目录重建演示环境。D 记录缺陷、截图与命令，B 准备真实模型实验材料，C 复核角色切换，A 汇总发布结论。演示前两天冻结非阻断改动。仅在真实验收和同学评审后标记最终通过。
