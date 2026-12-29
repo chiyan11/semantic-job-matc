@@ -29,7 +29,7 @@
 | A02 | A | 本地通过 | 00001–00004、偏好默认私有、企业查询、停用隐藏、空表回滚及有数据拒绝降级，见[字段说明](platform.md)及[迁移测试](../server/internal/app/preference_schema_test.go) |
 | A03 | A | 本地通过 | 注册角色、JWT、停用与恢复、拒绝访问审计、限流、跨域、上传限制及跨账号缓存验证。相关包 security、middleware、service、handler |
 | A04 | A | 本地通过 | 后台资料、统计、重建、审计与三类内容管理，Swagger 0.4.0 和 TS 调用封装。见 `TestAdminContentLifecycle` |
-| A05 | A，D 配合 | `a8e82a5` 基线的候选包本机通过，待评审与联合彩排 | [Windows 与 Compose 验收](platform-acceptance.md)、内嵌偏好表单、三角色页面、权限、备份恢复和[现场预案](platform-defense.md)。未对外发布 |
+| A05 | A，D 配合 | `1565ae5` 基线重新打包并通过本机验收，待同学评审和现场彩排 | [Windows 与 Compose 验收](platform-acceptance.md)各 81 项通过，另测本机 PostgreSQL 启动、Qwen、权限、迁移保护和恢复。[现场预案](platform-defense.md)已备，未对外发布 |
 | B01 · P0 | B → C | 接口已合入 | [单位和职位接口](business.md)。按 employer_id 限定编辑和开闭，修改与旧向量失效原子提交，失败可重试 |
 | B02 · P0 | B → C/D | 接口已合入 | [收发箱及状态](business.md)。双向独立去重、原子处理、归属校验、关闭后历史、邀请统计见[业务集成测试](../server/internal/app/business_test.go) |
 | B03 · P0 | A → B → C/D | 已关闭（2026-12-29 最终验收通过） | [本人 GET/PUT/DELETE、人才与收藏可见性](business.md#b03-求职偏好)及[跨账号测试](../server/internal/app/preference_test.go)。C 已接个人偏好表单；D 已接人才页与收藏人才两处企业展示，并完成未设置/公开/城市空/私有/清除四态、管理员与停用不可见验收，见 [test-report.md](test-report.md) 第 10 节 |
@@ -125,10 +125,10 @@
 
 ## 平台周报 · 2026-12-29
 
-- **版本与集成**　PR #14 至 #17 已合入。主分支 `a8e82a5` 的 [CI](https://github.com/chiyan11/semantic-job-matc/actions/runs/52434303632) 三项通过。本轮重新生成内嵌资源和 Windows x64 包，包内个人中心已显示求职偏好和邀请统计。该 CI 只覆盖主分支基线。
-- **本地验收**　独立测试库常规和竞态测试各 34 个顶层用例，均无跳过。前端 63 项通过。解压版使用本机 Qwen，Compose 使用 hash。两套环境都完成了登录切号、求职偏好、推荐跳转、企业邀请、双方统计、重复投递与双窗口邀请冲突、后台页面和接口权限检查。独立空库恢复后 12 张表逐表比对一致。详见[本次证据](platform-acceptance.md)。
-- **先完成企业端联调**　D 已在 [PR #19](https://github.com/chiyan11/semantic-job-matc/pull/19) 提交两处偏好展示、重复邀请刷新及新版内嵌资源。本包以已合入的 PR #17 为准。合并时保留最新前端源码，重新构建内嵌目录，不能用旧包覆盖新页面。A、D 再复核公开、撤销、停用和切号。
-- **再确认发布**　前端有变更时 A 重新内嵌、打包和记录摘要，D 用同一包复测并更新报告。任务分支通过检查及同学评审后再经 PR 合入。两轮现场彩排和最终确认按[现场表](platform-defense.md)记录。
+- **版本与集成**　主分支 `1565ae5` 包含 PR #19、#20，[基线 CI](https://github.com/chiyan11/semantic-job-matc/actions/runs/52466470325) 三项通过。按最新源码重新生成内嵌资源和 Windows x64 包。新增默认关闭的本机数据库启动选项，使用方法见[部署说明](release.md)。
+- **本地验收**　独立测试库常规和竞态测试各 37 个顶层用例，均无跳过。前端 71 项通过。Windows 解压版和 Compose 分别运行 26 步、81 项检查，均无失败。另用真实 Qwen 复核推荐和模型故障，备份还原后 12 张表的行数与内容摘要一致。详见[本次证据](platform-acceptance.md)。
+- **企业端复核**　PR #19 已合入并随本轮打包。人才及收藏两处偏好、撤销可见性、城市留空、重复邀请和跨企业归属均已复测。D 本机 Docker 的 O-1 单独保留。
+- **发布前确认**　任务分支通过检查及同学评审后再经 PR 合入。如代码有变动，A 重新构建并登记摘要，D 按同一包回归。两轮讲解和实机确认按[现场表](platform-defense.md)记录。
 
 ## 历史周报 · 2026-12-28
 

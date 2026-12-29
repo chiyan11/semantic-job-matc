@@ -49,7 +49,7 @@ func TestLoadInvalidEnvironment(t *testing.T) {
 	t.Chdir(t.TempDir())
 	for key, val := range map[string]string{
 		"SERVER_PORT": "65536", "SERVER_HOST": "localhost:8080", "JWT_EXPIRE_HOURS": "abc",
-		"SEED_DEMO": "maybe", "EMBEDDING_DIM": "NaN",
+		"SEED_DEMO": "maybe", "EMBEDDING_DIM": "NaN", "LOCAL_POSTGRES_AUTOSTART": "invalid",
 	} {
 		t.Run(key, func(t *testing.T) {
 			t.Setenv(key, val)
@@ -57,5 +57,24 @@ func TestLoadInvalidEnvironment(t *testing.T) {
 				t.Fatalf("expected error for %s, got %v", key, err)
 			}
 		})
+	}
+}
+
+func TestLocalPostgresAutostart(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("APP_ENV", "development")
+	t.Setenv("LOCAL_POSTGRES_AUTOSTART", "")
+	cfg, err := Load()
+	if err != nil || cfg.LocalPostgresAutostart {
+		t.Fatalf("expected opt-in only, got %v", err)
+	}
+	t.Setenv("LOCAL_POSTGRES_AUTOSTART", "true")
+	cfg, err = Load()
+	if err != nil || !cfg.LocalPostgresAutostart {
+		t.Fatalf("development opt-in failed: %v", err)
+	}
+	t.Setenv("APP_ENV", "production")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "LOCAL_POSTGRES_AUTOSTART") {
+		t.Fatalf("expected production refusal, got %v", err)
 	}
 }

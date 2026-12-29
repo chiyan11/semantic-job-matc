@@ -57,9 +57,17 @@ Remove-Item Env:GOOSE_DBSTRING, Env:GOOSE_DRIVER -ErrorAction SilentlyContinue
 
 ## 从仓库构建和验证
 
-使用 GoLand 服务窗口时，先从仓库根目录执行 `.\一键启动.cmd -DatabaseOnly`，它只准备本机数据库并补齐迁移。再用 GoLand 启动 `server/cmd/server` 和 `web` 的 `npm run dev`。如果之前双击过完整启动脚本，先确认 18080、5173 的占用者，不要重复启动同一服务。
+### 从 GoLand 运行后端时启动 PostgreSQL
 
-如果 GoLand 报 `database connection failed`，先确认运行配置的工作目录为仓库下的 `server`，检查运行配置是否覆盖了数据库地址。用 `Test-NetConnection localhost -Port 5432` 检查默认端口，自定义环境请换成实际地址和端口。数据库未启动时，在仓库根目录运行 `.\一键启动.cmd -DatabaseOnly`，看到数据库就绪后再运行后端。便携 PostgreSQL 重启电脑后可能需要重新启动。已有进程时先辨明端口归属，切勿删除数据目录或强制移除数据库锁文件。
+Windows 本机开发可在项目根目录的 `.env` 或 GoLand 后端运行配置中设置 `LOCAL_POSTGRES_AUTOSTART=true`。为后端选择 `server` 工作目录并运行 `cmd/server`，前端照常运行 `npm run dev`。使用已有的前后端运行组合也有效。仅打开 IDE 或添加数据库面板连接不会触发这个选项。
+
+- 默认关闭。只允许 `APP_ENV=development`，连接地址限 `localhost` 或 `127.0.0.1`，查询参数只允许 `sslmode`。使用连接地址中的端口，缺省 5432。其他环境及远程库请保持关闭。
+- 本机端口已有监听时不启动第二个实例，由后端继续验证身份和库表。端口空闲时使用 `%USERPROFILE%\.local\pg16\pgsql\bin\pg_ctl.exe` 等待数据库就绪，最多 30 秒。默认数据目录为 `%USERPROFILE%\.local\pg16\data`，也可用 `PGDATA` 指定已初始化的本地绝对路径。数据库日志为数据目录下的 `local-start.log`。停止后端后数据库仍会运行。
+- 自动启动只负责已有实例，不创建数据目录或数据库，不执行迁移。首次准备或有新迁移时，从仓库根目录运行 `.\一键启动.cmd -DatabaseOnly`。关闭自动启动时也可以使用此命令。避免重复启动占用 18080 或 5173 的进程。
+
+如果 GoLand 报 `database connection failed`，先确认工作目录和数据库地址，检查运行配置是否覆盖了本机配置。用 `Test-NetConnection localhost -Port 5432` 检查默认端口，自定义环境请换成实际地址和端口。端口已有监听但仍无法连接时，检查进程归属、数据库名、凭据和迁移版本。不要删除数据目录或强制移除数据库锁文件。
+
+### 真实模型与构建检查
 
 真实模型复验使用仓库内的 `docs/embedding-evaluation.md` 和 `server/eval/qwen.py`。请另建隔离演示库并使用合成数据。先启动适配器，在启动解压版的 PowerShell 会话设置以下变量，关闭该会话即可解除覆盖。不要在日常开发库上试切模型。
 

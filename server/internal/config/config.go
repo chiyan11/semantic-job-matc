@@ -14,19 +14,20 @@ import (
 
 // Config holds all runtime configuration loaded from environment variables.
 type Config struct {
-	AppEnv            string
-	ServerHost        string
-	ServerPort        string
-	DatabaseURL       string
-	JWTSecret         string
-	JWTExpireHours    int
-	EmbeddingProvider string
-	EmbeddingModel    string
-	EmbeddingDim      int
-	EmbeddingAPIBase  string
-	EmbeddingAPIKey   string
-	CORSAllowOrigins  []string
-	SeedDemo          bool
+	AppEnv                 string
+	ServerHost             string
+	ServerPort             string
+	DatabaseURL            string
+	JWTSecret              string
+	JWTExpireHours         int
+	EmbeddingProvider      string
+	EmbeddingModel         string
+	EmbeddingDim           int
+	EmbeddingAPIBase       string
+	EmbeddingAPIKey        string
+	CORSAllowOrigins       []string
+	SeedDemo               bool
+	LocalPostgresAutostart bool
 }
 
 func Load() (Config, error) {
@@ -42,6 +43,10 @@ func Load() (Config, error) {
 		break
 	}
 	env := strings.ToLower(getEnv("APP_ENV", "development"))
+	autostart, err := strconv.ParseBool(getEnv("LOCAL_POSTGRES_AUTOSTART", "false"))
+	if err != nil {
+		return Config{}, errors.New("LOCAL_POSTGRES_AUTOSTART must be true or false")
+	}
 	seed, err := strconv.ParseBool(getEnv("SEED_DEMO", strconv.FormatBool(env == "development")))
 	if err != nil {
 		return Config{}, errors.New("SEED_DEMO must be true or false")
@@ -60,19 +65,20 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{
-		AppEnv:            env,
-		ServerHost:        getEnv("SERVER_HOST", "127.0.0.1"),
-		ServerPort:        getEnv("SERVER_PORT", "18080"),
-		DatabaseURL:       getEnv("DATABASE_URL", "postgres://postgres@localhost:5432/jobmatc?sslmode=disable"),
-		JWTSecret:         getEnv("JWT_SECRET", "dev-secret-change-me"),
-		JWTExpireHours:    expiry,
-		EmbeddingProvider: strings.ToLower(getEnv("EMBEDDING_PROVIDER", "hash")),
-		EmbeddingModel:    getEnv("EMBEDDING_MODEL", "hash-v1"),
-		EmbeddingDim:      dim,
-		EmbeddingAPIBase:  strings.TrimRight(getEnv("EMBEDDING_API_BASE", ""), "/"),
-		EmbeddingAPIKey:   getEnv("EMBEDDING_API_KEY", ""),
-		CORSAllowOrigins:  splitCSV(getEnv("CORS_ALLOW_ORIGINS", origins)),
-		SeedDemo:          seed,
+		AppEnv:                 env,
+		ServerHost:             getEnv("SERVER_HOST", "127.0.0.1"),
+		ServerPort:             getEnv("SERVER_PORT", "18080"),
+		DatabaseURL:            getEnv("DATABASE_URL", "postgres://postgres@localhost:5432/jobmatc?sslmode=disable"),
+		JWTSecret:              getEnv("JWT_SECRET", "dev-secret-change-me"),
+		JWTExpireHours:         expiry,
+		EmbeddingProvider:      strings.ToLower(getEnv("EMBEDDING_PROVIDER", "hash")),
+		EmbeddingModel:         getEnv("EMBEDDING_MODEL", "hash-v1"),
+		EmbeddingDim:           dim,
+		EmbeddingAPIBase:       strings.TrimRight(getEnv("EMBEDDING_API_BASE", ""), "/"),
+		EmbeddingAPIKey:        getEnv("EMBEDDING_API_KEY", ""),
+		CORSAllowOrigins:       splitCSV(getEnv("CORS_ALLOW_ORIGINS", origins)),
+		SeedDemo:               seed,
+		LocalPostgresAutostart: autostart,
 	}
 	port, err := strconv.Atoi(cfg.ServerPort)
 	if err != nil || port < 1 || port > 65535 {
@@ -99,6 +105,9 @@ func validURL(s string) (*url.URL, bool) {
 }
 
 func (c Config) Validate() error {
+	if c.LocalPostgresAutostart && c.AppEnv != "development" {
+		return errors.New("LOCAL_POSTGRES_AUTOSTART is only available in development")
+	}
 	if c.AppEnv != "" && c.AppEnv != "development" && c.AppEnv != "production" {
 		return errors.New("APP_ENV must be development or production")
 	}
