@@ -16,8 +16,10 @@ const jobsApi = vi.hoisted(() => ({
 const auth = vi.hoisted(() => ({
   user: null as { id: number; email: string; name: string; role: Role; disabled: boolean; createdAt: string } | null,
 }))
+const statsApi = vi.hoisted(() => ({ fetchMyStats: vi.fn() }))
 
 vi.mock('./api', () => jobsApi)
+vi.mock('../profile/api', () => statsApi)
 vi.mock('../../shared/auth/AuthContext', () => ({
   useAuth: () => ({ user: auth.user, signIn: vi.fn(), updateUser: vi.fn(), signOut: vi.fn() }),
 }))
@@ -66,6 +68,14 @@ beforeEach(() => {
   auth.user = employer
   jobsApi.fetchMyJobs.mockResolvedValue({ items: [openJob, unindexedClosedJob], total: 2 })
   jobsApi.setJobStatus.mockImplementation((id: number, status: ManagedJob['status']) => Promise.resolve({ id, status }))
+  statsApi.fetchMyStats.mockResolvedValue({
+    jobsPublished: 2,
+    intentsReceived: 3,
+    invitationsSent: 4,
+    favorites: 5,
+    intentsSent: 0,
+    resumeChars: 0,
+  })
   jobsApi.createJob.mockResolvedValue({
     ...openJob,
     id: 20,
@@ -103,10 +113,18 @@ describe('企业职位管理', () => {
     expect(screen.getByText('有职位尚未生成当前模型的向量索引')).toBeInTheDocument()
     expect(screen.getByText('当前模型向量索引未生成')).toBeInTheDocument()
     expect(screen.getByText('当前模型向量索引已就绪')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '招聘工作台' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /打开求职意向/ })).toHaveAttribute('href', '/intents')
+    const statsRegion = screen.getByRole('region', { name: '招聘数据概览' })
+    expect(within(statsRegion).getByText('已发布职位')).toBeInTheDocument()
+    expect(within(statsRegion).getByText('3')).toBeInTheDocument()
+    expect(within(statsRegion).getByText('4')).toBeInTheDocument()
+    expect(within(statsRegion).getByText('5')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '关闭职位' }))
     await waitFor(() => expect(jobsApi.setJobStatus).toHaveBeenCalledWith(12, 'closed'))
     await waitFor(() => expect(jobsApi.fetchMyJobs).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(statsApi.fetchMyStats).toHaveBeenCalledTimes(2))
     fireEvent.click(screen.getByRole('button', { name: '重新开放' }))
     await waitFor(() => expect(jobsApi.setJobStatus).toHaveBeenCalledWith(13, 'open'))
   })
@@ -136,6 +154,7 @@ describe('企业职位管理', () => {
       await screen.findByText('职位已发布，但当前模型向量索引未生成；可稍后在职位管理中重新保存或联系管理员重建索引'),
     ).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(statsApi.fetchMyStats).toHaveBeenCalledTimes(2))
 
     fireEvent.click(screen.getAllByRole('button', { name: /编\s*辑/ })[0])
     const editDialog = await screen.findByRole('dialog')
@@ -158,6 +177,24 @@ describe('企业职位管理', () => {
       await screen.findByText('职位已保存，但当前模型向量索引未生成；可重新保存重试或联系管理员重建索引'),
     ).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(statsApi.fetchMyStats).toHaveBeenCalledTimes(3))
+  })
+
+  it('统计接口失败时显示占位和重试入口，但不阻断职位列表', async () => {
+    statsApi.fetchMyStats.mockRejectedValueOnce(new Error('统计服务不可用'))
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: '推荐算法工程师' })).toBeInTheDocument()
+    expect(await screen.findByText('统计数据暂未加载，职位管理仍可正常使用。')).toBeInTheDocument()
+    const statsRegion = screen.getByRole('region', { name: '招聘数据概览' })
+    expect(within(statsRegion).getAllByText('—')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: '关闭职位' })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(statsApi.fetchMyStats).toHaveBeenCalledTimes(2))
+    await waitFor(() =>
+      expect(within(statsRegion).queryByText('统计数据暂未加载，职位管理仍可正常使用。')).not.toBeInTheDocument(),
+    )
   })
 
   it('求职者不能访问职位管理，也不请求企业管理接口', async () => {
@@ -165,5 +202,6 @@ describe('企业职位管理', () => {
     renderPage()
     expect(screen.getByText('职位管理仅对招聘企业和管理员开放。')).toBeInTheDocument()
     expect(jobsApi.fetchMyJobs).not.toHaveBeenCalled()
+    expect(statsApi.fetchMyStats).not.toHaveBeenCalled()
   })
 })

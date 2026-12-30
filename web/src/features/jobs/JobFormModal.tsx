@@ -55,6 +55,7 @@ export function JobFormModal({ job, onClose }: JobFormModalProps) {
       }
       qc.invalidateQueries({ queryKey: ['jobs'] })
       qc.invalidateQueries({ queryKey: ['my-jobs'] })
+      qc.invalidateQueries({ queryKey: ['my-stats'] })
       onClose()
     },
     onError: (err: Error) => message.error(err.message),
